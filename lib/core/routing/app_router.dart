@@ -5,6 +5,7 @@ import '../../features/auth/presentation/controllers/auth_state.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
+import '../../features/auth/presentation/screens/verify_email_screen.dart';
 import '../../features/chat/presentation/screens/project_chat_screen.dart';
 import '../../features/classes/presentation/screens/class_roster_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
@@ -12,6 +13,34 @@ import '../../features/gamification/presentation/screens/weekly_arena_screen.dar
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/projects/presentation/screens/explore_projects_screen.dart';
 import '../../features/projects/presentation/screens/project_command_center_screen.dart';
+
+CustomTransitionPage<void> _obsidianPage({
+  required GoRouterState state,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 190),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -26,17 +55,16 @@ class RouterNotifier extends ChangeNotifier {
   String? redirect(BuildContext context, GoRouterState state) {
     final authState = _ref.read(authNotifierProvider);
     final isAuthenticated = authState.isAuthenticated;
-    final isAuthRoute = state.matchedLocation == '/login' ||
+    final isPublicAuthRoute = state.matchedLocation == '/login' ||
         state.matchedLocation == '/register' ||
         state.matchedLocation == '/reset-password';
+    final isVerifyEmailRoute = state.matchedLocation == '/verify-email';
 
-    // If unauthenticated and trying to access dashboard/protected routes -> redirect to login
-    if (!isAuthenticated && !isAuthRoute) {
+    if (!isAuthenticated && !isPublicAuthRoute && !isVerifyEmailRoute) {
       return '/login';
     }
 
-    // If authenticated and on login/register -> redirect to dashboard
-    if (isAuthenticated && isAuthRoute) {
+    if (isAuthenticated && isPublicAuthRoute) {
       return '/dashboard';
     }
 
@@ -62,25 +90,62 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        pageBuilder: (context, state) => _obsidianPage(
+          state: state,
+          child: const LoginScreen(),
+        ),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) => _obsidianPage(
+          state: state,
+          child: const RegisterScreen(),
+        ),
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final token = state.uri.queryParameters['token'];
-          return ResetPasswordScreen(initialToken: token);
+          return _obsidianPage(
+            state: state,
+            child: ResetPasswordScreen(initialToken: token),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/verify-email',
+        pageBuilder: (context, state) {
+          final token = state.uri.queryParameters['token'];
+          return _obsidianPage(
+            state: state,
+            child: VerifyEmailScreen(initialToken: token),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/chat',
+        pageBuilder: (context, state) {
+          final idParam = state.uri.queryParameters['projectId'];
+          final projectId = idParam != null ? int.tryParse(idParam) : null;
+          final projectName = state.uri.queryParameters['name'];
+          return _obsidianPage(
+            state: state,
+            child: ProjectChatScreen(
+              projectId: projectId,
+              projectName: projectName,
+            ),
+          );
         },
       ),
       GoRoute(
         path: '/dashboard',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final tabParam = state.uri.queryParameters['tab'];
           final tabIndex = int.tryParse(tabParam ?? '') ?? 0;
-          return DashboardScreen(initialTab: tabIndex);
+          return _obsidianPage(
+            state: state,
+            child: DashboardScreen(initialTab: tabIndex),
+          );
         },
       ),
       GoRoute(
@@ -89,10 +154,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/projects/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final idStr = state.pathParameters['id'] ?? '0';
           final projectId = int.tryParse(idStr) ?? 0;
-          return ProjectCommandCenterScreen(projectId: projectId);
+          return _obsidianPage(
+            state: state,
+            child: ProjectCommandCenterScreen(projectId: projectId),
+          );
         },
       ),
       GoRoute(
@@ -105,31 +173,49 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/arena',
-        builder: (context, state) => const WeeklyArenaScreen(),
+        pageBuilder: (context, state) => _obsidianPage(
+          state: state,
+          child: const WeeklyArenaScreen(),
+        ),
       ),
       GoRoute(
         path: '/explore',
-        builder: (context, state) => const ExploreProjectsScreen(),
+        pageBuilder: (context, state) => _obsidianPage(
+          state: state,
+          child: const ExploreProjectsScreen(),
+        ),
       ),
       GoRoute(
         path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
+        pageBuilder: (context, state) => _obsidianPage(
+          state: state,
+          child: const NotificationsScreen(),
+        ),
       ),
       GoRoute(
         path: '/classes/:id/roster',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final idStr = state.pathParameters['id'] ?? '0';
           final classId = int.tryParse(idStr) ?? 0;
-          return ClassRosterScreen(classId: classId);
+          return _obsidianPage(
+            state: state,
+            child: ClassRosterScreen(classId: classId),
+          );
         },
       ),
       GoRoute(
         path: '/projects/:id/chat',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final idStr = state.pathParameters['id'] ?? '0';
           final projectId = int.tryParse(idStr) ?? 0;
           final projectName = state.uri.queryParameters['name'];
-          return ProjectChatScreen(projectId: projectId, projectName: projectName);
+          return _obsidianPage(
+            state: state,
+            child: ProjectChatScreen(
+              projectId: projectId,
+              projectName: projectName,
+            ),
+          );
         },
       ),
     ],

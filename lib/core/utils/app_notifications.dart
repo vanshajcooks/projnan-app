@@ -28,7 +28,7 @@ class AppToast {
       context: context,
       message: message,
       icon: LucideIcons.info,
-      accentColor: AppTheme.primaryLight,
+      accentColor: AppTheme.cobalt,
     );
   }
 
@@ -42,7 +42,7 @@ class AppToast {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppTheme.surfaceElevated,
+        backgroundColor: AppTheme.surface,
         elevation: 6,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

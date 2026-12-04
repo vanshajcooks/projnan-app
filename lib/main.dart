@@ -8,19 +8,22 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     const ProviderScope(
-      child: ProbonApp(),
+      child: ProjNanApp(),
     ),
   );
 }
 
-class ProbonApp extends ConsumerStatefulWidget {
-  const ProbonApp({super.key});
+class ProjNanApp extends ConsumerStatefulWidget {
+  const ProjNanApp({super.key});
 
   @override
-  ConsumerState<ProbonApp> createState() => _ProbonAppState();
+  ConsumerState<ProjNanApp> createState() => _ProjNanAppState();
 }
 
-class _ProbonAppState extends ConsumerState<ProbonApp> {
+// Backward compatibility alias for existing test references
+typedef ProbonApp = ProjNanApp;
+
+class _ProjNanAppState extends ConsumerState<ProjNanApp> {
   @override
   void initState() {
     super.initState();
@@ -35,7 +38,7 @@ class _ProbonAppState extends ConsumerState<ProbonApp> {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'Probon',
+      title: 'ProjNaN',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: router,

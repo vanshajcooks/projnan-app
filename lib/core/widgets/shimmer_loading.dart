@@ -46,7 +46,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading> with SingleTickerProvid
               ],
               colors: const [
                 AppTheme.surface,
-                Color(0xFF222536),
+                AppTheme.surfaceHover,
                 AppTheme.surface,
               ],
             ).createShader(bounds);
