@@ -11,13 +11,25 @@ abstract class IAuthRepository {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   });
   Future<UserModel?> getCurrentUser();
   Future<void> logout();
   Future<bool> hasSavedToken();
   Future<Map<String, dynamic>> forgotPassword(String email);
   Future<Map<String, dynamic>> resendVerification();
+  Future<Map<String, dynamic>> verifyEmail(String token);
   Future<Map<String, dynamic>> resetPassword({required String token, required String newPassword});
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  });
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }
 
 class AuthRepository implements IAuthRepository {
@@ -50,6 +62,7 @@ class AuthRepository implements IAuthRepository {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   }) async {
     final result = await remoteDataSource.register(
       name: name,
@@ -58,6 +71,7 @@ class AuthRepository implements IAuthRepository {
       password: password,
       role: role,
       classCode: classCode,
+      githubUsername: githubUsername,
     );
     await tokenStorage.saveToken(result.token);
     return result.user;
@@ -98,7 +112,38 @@ class AuthRepository implements IAuthRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyEmail(String token) async {
+    return await remoteDataSource.verifyEmail(token);
+  }
+
+  @override
   Future<Map<String, dynamic>> resetPassword({required String token, required String newPassword}) async {
     return await remoteDataSource.resetPassword(token: token, newPassword: newPassword);
+  }
+
+  @override
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  }) async {
+    return await remoteDataSource.updateProfile(
+      name: name,
+      bio: bio,
+      githubUsername: githubUsername,
+      avatar: avatar,
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return await remoteDataSource.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
   }
 }

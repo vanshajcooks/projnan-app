@@ -83,7 +83,10 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> checkAuthStatus() async {
-    state = state.copyWith(status: AuthStatus.authenticating, errorMessage: null);
+    final keepAuthenticated = state.isAuthenticated;
+    if (!keepAuthenticated) {
+      state = state.copyWith(status: AuthStatus.authenticating, errorMessage: null);
+    }
     try {
       final repository = ref.read(authRepositoryProvider);
       final user = await repository.getCurrentUser();
@@ -119,6 +122,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   }) async {
     state = state.copyWith(status: AuthStatus.authenticating, errorMessage: null);
     try {
@@ -130,6 +134,7 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
         role: role,
         classCode: classCode,
+        githubUsername: githubUsername,
       );
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
@@ -169,12 +174,49 @@ class AuthNotifier extends Notifier<AuthState> {
     return await repository.resendVerification();
   }
 
+  Future<Map<String, dynamic>> verifyEmail(String token) async {
+    final repository = ref.read(authRepositoryProvider);
+    final res = await repository.verifyEmail(token);
+    if (state.isAuthenticated) {
+      await checkAuthStatus();
+    }
+    return res;
+  }
+
   Future<Map<String, dynamic>> resetPassword({
     required String token,
     required String newPassword,
   }) async {
     final repository = ref.read(authRepositoryProvider);
     return await repository.resetPassword(token: token, newPassword: newPassword);
+  }
+
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  }) async {
+    final repository = ref.read(authRepositoryProvider);
+    final updated = await repository.updateProfile(
+      name: name,
+      bio: bio,
+      githubUsername: githubUsername,
+      avatar: avatar,
+    );
+    state = state.copyWith(status: AuthStatus.authenticated, user: updated);
+    return updated;
+  }
+
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final repository = ref.read(authRepositoryProvider);
+    return await repository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
   }
 }
 

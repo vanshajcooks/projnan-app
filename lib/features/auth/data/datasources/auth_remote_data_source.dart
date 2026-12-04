@@ -45,6 +45,7 @@ abstract class IAuthRemoteDataSource {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   });
 
   Future<UserModel> getCurrentUser();
@@ -55,8 +56,22 @@ abstract class IAuthRemoteDataSource {
 
   Future<Map<String, dynamic>> resendVerification();
 
+  Future<Map<String, dynamic>> verifyEmail(String token);
+
   Future<Map<String, dynamic>> resetPassword({
     required String token,
+    required String newPassword,
+  });
+
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  });
+
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
     required String newPassword,
   });
 }
@@ -97,8 +112,10 @@ class AuthRemoteDataSource implements IAuthRemoteDataSource {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   }) async {
     try {
+      final cleanGh = githubUsername?.trim().replaceAll(RegExp(r'^@'), '');
       final response = await apiClient.post(
         '/auth/register',
         data: {
@@ -107,6 +124,7 @@ class AuthRemoteDataSource implements IAuthRemoteDataSource {
           'email': email.trim().toLowerCase(),
           'password': password,
           'role': role,
+          if (cleanGh != null && cleanGh.isNotEmpty) 'github_username': cleanGh,
           if (classCode != null && classCode.trim().isNotEmpty)
             'classCode': classCode.trim().toUpperCase(),
         },
@@ -174,6 +192,22 @@ class AuthRemoteDataSource implements IAuthRemoteDataSource {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyEmail(String token) async {
+    try {
+      final response = await apiClient.post(
+        '/auth/verify-email',
+        data: {'token': token.trim()},
+      );
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return {'success': true, 'message': 'Email verified successfully.'};
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
   Future<Map<String, dynamic>> resetPassword({
     required String token,
     required String newPassword,
@@ -190,6 +224,55 @@ class AuthRemoteDataSource implements IAuthRemoteDataSource {
         return response.data as Map<String, dynamic>;
       }
       return {'success': true, 'message': 'Password has been reset successfully.'};
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  }) async {
+    try {
+      final payload = <String, dynamic>{};
+      if (name != null) payload['name'] = name.trim();
+      if (bio != null) payload['bio'] = bio.trim();
+      if (githubUsername != null) {
+        payload['github_username'] = githubUsername.trim().replaceAll(RegExp(r'^@'), '');
+      }
+      if (avatar != null) payload['avatar'] = avatar.trim();
+
+      final response = await apiClient.put('/auth/profile', data: payload);
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] != null) {
+        return UserModel.fromJson(data['data'] as Map<String, dynamic>);
+      }
+      throw const AuthException('Failed to update profile');
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await apiClient.put(
+        '/auth/change-password',
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return {'success': true, 'message': 'Password changed successfully.'};
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -223,7 +306,7 @@ class AuthRemoteDataSource implements IAuthRemoteDataSource {
       case DioExceptionType.receiveTimeout:
         return const AuthException('Connection timed out. Please check your internet or server.');
       case DioExceptionType.connectionError:
-        return const AuthException('Unable to reach server. Make sure Probon backend is running on port 5000.');
+        return const AuthException('Unable to reach server. Make sure ProjNaN backend is running on port 5000.');
       default:
         return AuthException(error.message ?? 'Network error occurred', error.response?.statusCode);
     }

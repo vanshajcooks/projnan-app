@@ -22,6 +22,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
   bool _isLoading = false;
   String? _statusMessage;
   bool _isSuccess = false;
+  String? _devResetToken;
 
   @override
   void initState() {
@@ -54,6 +55,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
         setState(() {
           _isLoading = false;
           _isSuccess = true;
+          _devResetToken = token;
           _statusMessage = token != null
               ? '$message\n\n(Dev Token: $token)'
               : message;
@@ -178,7 +180,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
                     ? const SizedBox(
                         height: 18,
                         width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white)),
+                        child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(AppTheme.textInverse)),
                       )
                     : const Text('Send Reset Link'),
               ),
@@ -241,7 +243,8 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
         ElevatedButton(
           onPressed: () {
             Navigator.of(context).pop();
-            context.push('/reset-password');
+            final tokenQuery = _devResetToken != null ? '?token=${Uri.encodeComponent(_devResetToken!)}' : '';
+            context.push('/reset-password$tokenQuery');
           },
           child: const Text('Enter Reset Token & Set Password'),
         ),

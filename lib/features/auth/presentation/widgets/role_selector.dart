@@ -64,10 +64,10 @@ class RoleSelector extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primary.withAlpha(40) : AppTheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? AppTheme.cobalt.withAlpha(35) : AppTheme.surfaceSubtle,
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppTheme.primary : AppTheme.border,
+            color: isSelected ? AppTheme.cobalt : AppTheme.borderSubtle,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),

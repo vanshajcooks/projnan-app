@@ -112,7 +112,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         child: const Icon(
                           LucideIcons.key,
                           size: 32,
-                          color: AppTheme.primary,
+                          color: AppTheme.pink,
                         ),
                       ),
                     ),
@@ -241,7 +241,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation(Colors.white),
+                                valueColor: AlwaysStoppedAnimation(AppTheme.textInverse),
                               ),
                             )
                           : const Text('Update Password'),
