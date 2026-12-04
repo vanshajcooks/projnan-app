@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_notifications.dart';
 import '../../../auth/presentation/controllers/auth_state.dart';
 
@@ -14,6 +16,7 @@ class EmailVerificationBanner extends ConsumerStatefulWidget {
 class _EmailVerificationBannerState extends ConsumerState<EmailVerificationBanner> {
   bool _isLoading = false;
   bool _dismissed = false;
+  String? _devVerificationToken;
 
   Future<void> _handleResend() async {
     setState(() => _isLoading = true);
@@ -21,6 +24,10 @@ class _EmailVerificationBannerState extends ConsumerState<EmailVerificationBanne
       final res = await ref.read(authNotifierProvider.notifier).resendVerification();
       if (mounted) {
         final message = res['message'] as String? ?? 'Verification link sent to your email!';
+        final token = res['verificationToken'] as String?;
+        setState(() {
+          _devVerificationToken = token;
+        });
         AppToast.showSuccess(context, message);
       }
     } catch (e) {
@@ -42,14 +49,14 @@ class _EmailVerificationBannerState extends ConsumerState<EmailVerificationBanne
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF59E0B).withAlpha(20),
+        color: AppTheme.amber.withAlpha(22),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF59E0B).withAlpha(80)),
+        border: Border.all(color: AppTheme.amber.withAlpha(80)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(LucideIcons.alertTriangle, size: 22, color: Color(0xFFF59E0B)),
+          const Icon(LucideIcons.alertTriangle, size: 22, color: AppTheme.amber),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -80,26 +87,37 @@ class _EmailVerificationBannerState extends ConsumerState<EmailVerificationBanne
             mainAxisSize: MainAxisSize.min,
             children: [
               TextButton(
-                onPressed: _isLoading ? null : _handleResend,
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        if (_devVerificationToken != null && _devVerificationToken!.isNotEmpty) {
+                          context.push('/verify-email?token=${Uri.encodeComponent(_devVerificationToken!)}');
+                        } else {
+                          _handleResend();
+                        }
+                      },
                 style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFF59E0B).withAlpha(40),
+                  backgroundColor: AppTheme.amber.withAlpha(40),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: const Color(0xFFF59E0B).withAlpha(100)),
+                    side: BorderSide(color: AppTheme.amber.withAlpha(100)),
                   ),
                 ),
                 child: _isLoading
                     ? const SizedBox(
                         height: 14,
                         width: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Color(0xFFFCD34D))),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation(Color(0xFFFCD34D)),
+                        ),
                       )
-                    : const Text(
-                        'Resend Link',
-                        style: TextStyle(
+                    : Text(
+                        _devVerificationToken != null ? 'Verify Now' : 'Resend Link',
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFFFCD34D),
