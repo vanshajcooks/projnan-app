@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_notifications.dart';
+import '../../../../core/widgets/obsidian_motion.dart';
+import '../../../auth/presentation/controllers/auth_state.dart';
 import '../controllers/notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -26,15 +29,44 @@ class NotificationsScreen extends ConsumerWidget {
   Color _getTypeColor(String type) {
     switch (type.toLowerCase()) {
       case 'task_verification':
-        return AppTheme.success;
+        return AppTheme.emerald;
       case 'milestone':
-        return const Color(0xFFFBBF24);
+        return AppTheme.amber;
       case 'chat':
-        return AppTheme.primaryLight;
+        return AppTheme.cobalt;
       case 'achievement':
-        return const Color(0xFFF97316);
+        return AppTheme.pink;
       default:
-        return AppTheme.accent;
+        return AppTheme.cobalt;
+    }
+  }
+
+  void _navigateFromNotification(
+    BuildContext context,
+    String type,
+    Map<String, dynamic>? metadata,
+  ) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+
+    final rawProjId = metadata?['projectId'] ?? metadata?['project_id'];
+    final projectId = rawProjId != null
+        ? int.tryParse(rawProjId.toString())
+        : null;
+
+    if (projectId != null) {
+      if (type.toLowerCase() == 'chat') {
+        router.push('/projects/$projectId/chat');
+      } else {
+        router.push('/projects/$projectId');
+      }
+      return;
+    }
+
+    if (type.toLowerCase().contains('task')) {
+      router.go('/tasks');
+    } else if (type.toLowerCase() == 'achievement') {
+      router.push('/arena');
     }
   }
 
@@ -42,12 +74,36 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(notificationsNotifierProvider);
     final notifications = state.filteredNotifications;
+    bool isTeacher = false;
+    try {
+      isTeacher = ref.watch(authNotifierProvider).user?.isTeacher ?? false;
+    } catch (_) {}
 
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
+          if (isTeacher)
+            IconButton(
+              tooltip: 'Run Deadlines & Activity Checks',
+              icon: const Icon(LucideIcons.scanSearch, size: 19),
+              onPressed: () async {
+                final count = await ref
+                    .read(notificationsNotifierProvider.notifier)
+                    .runAutomatedChecks();
+                if (context.mounted) {
+                  if (count != null) {
+                    AppToast.showSuccess(
+                      context,
+                      'Checks completed ($count new alerts generated).',
+                    );
+                  } else {
+                    AppToast.showError(context, 'Failed to run checks.');
+                  }
+                }
+              },
+            ),
           if (state.unreadCount > 0)
             TextButton.icon(
               onPressed: () async {
@@ -55,171 +111,231 @@ class NotificationsScreen extends ConsumerWidget {
                     .read(notificationsNotifierProvider.notifier)
                     .markAllAsRead();
                 if (success && context.mounted) {
-                  AppToast.showSuccess(context, 'All notifications marked as read.');
+                  AppToast.showSuccess(
+                    context,
+                    'All notifications marked as read.',
+                  );
                 }
               },
               icon: const Icon(LucideIcons.checkCheck, size: 16),
-              label: const Text('Mark all read', style: TextStyle(fontSize: 12)),
+              label: const Text(
+                'Mark all read',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
         ],
       ),
-      body: Column(
-        children: [
-          // Filter Chips
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-            child: Row(
+      body: ObsidianCanvas(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920),
+            child: Column(
               children: [
-                ChoiceChip(
-                  label: const Text('All'),
-                  selected: !state.unreadOnly,
-                  showCheckmark: false,
-                  onSelected: (_) =>
-                      ref.read(notificationsNotifierProvider.notifier).toggleUnreadFilter(false),
-                  selectedColor: AppTheme.primary,
-                  backgroundColor: AppTheme.surface,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: !state.unreadOnly ? FontWeight.bold : FontWeight.normal,
-                    color: !state.unreadOnly ? Colors.white : AppTheme.textSecondary,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 12.0,
+                  ),
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: !state.unreadOnly,
+                        showCheckmark: false,
+                        onSelected: (_) => ref
+                            .read(notificationsNotifierProvider.notifier)
+                            .toggleUnreadFilter(false),
+                        selectedColor: Colors.white,
+                        backgroundColor: AppTheme.surfaceSubtle,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: !state.unreadOnly ? FontWeight.bold : FontWeight.normal,
+                          color: !state.unreadOnly
+                              ? AppTheme.textInverse
+                              : AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text('Unread (${state.unreadCount})'),
+                        selected: state.unreadOnly,
+                        showCheckmark: false,
+                        onSelected: (_) => ref
+                            .read(notificationsNotifierProvider.notifier)
+                            .toggleUnreadFilter(true),
+                        selectedColor: Colors.white,
+                        backgroundColor: AppTheme.surfaceSubtle,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: state.unreadOnly ? FontWeight.bold : FontWeight.normal,
+                          color: state.unreadOnly
+                              ? AppTheme.textInverse
+                              : AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: Text('Unread (${state.unreadCount})'),
-                  selected: state.unreadOnly,
-                  showCheckmark: false,
-                  onSelected: (_) =>
-                      ref.read(notificationsNotifierProvider.notifier).toggleUnreadFilter(true),
-                  selectedColor: AppTheme.primary,
-                  backgroundColor: AppTheme.surface,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: state.unreadOnly ? FontWeight.bold : FontWeight.normal,
-                    color: state.unreadOnly ? Colors.white : AppTheme.textSecondary,
+
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () => ref
+                        .read(notificationsNotifierProvider.notifier)
+                        .fetchNotifications(),
+                    child: state.isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : notifications.isEmpty
+                            ? ListView(
+                                children: [
+                                  const SizedBox(height: 100),
+                                  Center(
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          LucideIcons.bellOff,
+                                          size: 46,
+                                          color: AppTheme.textSecondary.withAlpha(110),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        const Text(
+                                          'No notifications',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        const Text(
+                                          'Updates on your projects and tasks appear here',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: AppTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 6,
+                                ),
+                                itemCount: notifications.length,
+                                itemBuilder: (context, index) {
+                                  final notif = notifications[index];
+                                  final icon = _getTypeIcon(notif.type);
+                                  final color = _getTypeColor(notif.type);
+
+                                  return ObsidianEntrance(
+                                    index: index,
+                                    child: Dismissible(
+                                      key: Key('notif-${notif.id}'),
+                                      direction: DismissDirection.endToStart,
+                                      background: Container(
+                                        margin: const EdgeInsets.only(bottom: 10),
+                                        alignment: Alignment.centerRight,
+                                        padding: const EdgeInsets.only(right: 20),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.error,
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: const Icon(
+                                          LucideIcons.trash2,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      onDismissed: (_) {
+                                        ref
+                                            .read(notificationsNotifierProvider.notifier)
+                                            .deleteNotification(notif.id);
+                                      },
+                                      child: TactilePressCard(
+                                        margin: const EdgeInsets.only(bottom: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                        accentColor: notif.isRead ? null : color,
+                                        backgroundColor: notif.isRead
+                                            ? AppTheme.surface
+                                            : AppTheme.surfaceSubtle,
+                                        onTap: () {
+                                          if (!notif.isRead) {
+                                            ref
+                                                .read(notificationsNotifierProvider.notifier)
+                                                .markAsRead(notif.id);
+                                          }
+                                          _navigateFromNotification(
+                                            context,
+                                            notif.type,
+                                            notif.metadata,
+                                          );
+                                        },
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(8),
+                                              decoration: BoxDecoration(
+                                                color: color.withAlpha(24),
+                                                borderRadius: BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: color.withAlpha(65),
+                                                ),
+                                              ),
+                                              child: Icon(icon, color: color, size: 18),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    notif.title,
+                                                    style: TextStyle(
+                                                      fontSize: 13.5,
+                                                      fontWeight: notif.isRead
+                                                          ? FontWeight.w500
+                                                          : FontWeight.w700,
+                                                      color: AppTheme.textPrimary,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    notif.message,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: AppTheme.textSecondary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (!notif.isRead)
+                                              Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: const BoxDecoration(
+                                                  color: AppTheme.cobalt,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Notifications List
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () =>
-                  ref.read(notificationsNotifierProvider.notifier).fetchNotifications(),
-              child: state.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : notifications.isEmpty
-                      ? ListView(
-                          children: [
-                            const SizedBox(height: 100),
-                            Center(
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    LucideIcons.bellOff,
-                                    size: 48,
-                                    color: AppTheme.textSecondary.withAlpha(100),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  const Text(
-                                    'No notifications',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Updates on your projects and tasks appear here',
-                                    style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                          itemCount: notifications.length,
-                          itemBuilder: (context, index) {
-                            final notif = notifications[index];
-                            final icon = _getTypeIcon(notif.type);
-                            final color = _getTypeColor(notif.type);
-
-                            return Dismissible(
-                              key: Key('notif-${notif.id}'),
-                              direction: DismissDirection.endToStart,
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.error,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(LucideIcons.trash2, color: Colors.white, size: 20),
-                              ),
-                              onDismissed: (_) {
-                                ref
-                                    .read(notificationsNotifierProvider.notifier)
-                                    .deleteNotification(notif.id);
-                              },
-                              child: Card(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                color: notif.isRead
-                                    ? AppTheme.surface
-                                    : AppTheme.surfaceElevated,
-                                child: ListTile(
-                                  onTap: () {
-                                    if (!notif.isRead) {
-                                      ref
-                                          .read(notificationsNotifierProvider.notifier)
-                                          .markAsRead(notif.id);
-                                    }
-                                  },
-                                  leading: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: color.withAlpha(30),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(icon, color: color, size: 20),
-                                  ),
-                                  title: Text(
-                                    notif.title,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: notif.isRead ? FontWeight.w500 : FontWeight.bold,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  subtitle: Padding(
-                                    padding: const EdgeInsets.only(top: 4.0),
-                                    child: Text(
-                                      notif.message,
-                                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                                    ),
-                                  ),
-                                  trailing: !notif.isRead
-                                      ? Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: AppTheme.primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

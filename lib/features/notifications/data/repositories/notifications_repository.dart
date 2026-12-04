@@ -6,6 +6,7 @@ abstract class INotificationsRepository {
   Future<bool> markAsRead(int notificationId);
   Future<bool> markAllAsRead();
   Future<bool> deleteNotification(int notificationId);
+  Future<int> runChecks();
 }
 
 class NotificationsRepository implements INotificationsRepository {
@@ -24,8 +25,20 @@ class NotificationsRepository implements INotificationsRepository {
     );
     final data = response.data;
     if (data is Map<String, dynamic> && data['data'] != null) {
-      final list = data['data'] as List;
-      return list.map((item) => NotificationModel.fromJson(item as Map<String, dynamic>)).toList();
+      final inner = data['data'];
+      final List rawList;
+      if (inner is Map && inner['items'] is List) {
+        // Backend returns { data: { items: [...], unreadCount: N } }
+        rawList = inner['items'] as List;
+      } else if (inner is List) {
+        rawList = inner;
+      } else {
+        return [];
+      }
+      return rawList
+          .whereType<Map>()
+          .map((item) => NotificationModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
     }
     return [];
   }
@@ -46,5 +59,17 @@ class NotificationsRepository implements INotificationsRepository {
   Future<bool> deleteNotification(int notificationId) async {
     final response = await apiClient.delete('/notifications/$notificationId');
     return response.statusCode == 200;
+  }
+
+  @override
+  Future<int> runChecks() async {
+    final response = await apiClient.post('/notifications/run-checks');
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map) {
+      final inner = data['data'] as Map;
+      final generated = inner['generated'] ?? inner['count'] ?? 0;
+      return generated is int ? generated : (int.tryParse(generated.toString()) ?? 0);
+    }
+    return 0;
   }
 }

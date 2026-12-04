@@ -111,6 +111,17 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
       return false;
     }
   }
+
+  Future<int?> runAutomatedChecks() async {
+    try {
+      final repo = ref.read(notificationsRepositoryProvider);
+      final count = await repo.runChecks();
+      await fetchNotifications();
+      return count;
+    } catch (e) {
+      return null;
+    }
+  }
 }
 
 final notificationsNotifierProvider =
