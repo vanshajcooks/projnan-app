@@ -1,3 +1,25 @@
+class LeaderboardBadge {
+  final String title;
+  final String badgeIcon;
+
+  const LeaderboardBadge({
+    required this.title,
+    this.badgeIcon = 'award',
+  });
+
+  factory LeaderboardBadge.fromJson(Map<String, dynamic> json) {
+    return LeaderboardBadge(
+      title: json['title'] as String? ?? 'Badge',
+      badgeIcon: (json['badge_icon'] ?? json['badgeIcon']) as String? ?? 'award',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'badge_icon': badgeIcon,
+      };
+}
+
 class LeaderboardUserModel {
   final int id;
   final String name;
@@ -10,6 +32,7 @@ class LeaderboardUserModel {
   final int challengesCompleted;
   final int contributionCount;
   final int position;
+  final List<LeaderboardBadge> badges;
 
   const LeaderboardUserModel({
     required this.id,
@@ -23,11 +46,19 @@ class LeaderboardUserModel {
     this.challengesCompleted = 0,
     this.contributionCount = 0,
     required this.position,
+    this.badges = const [],
   });
 
   bool get isTopThree => position >= 1 && position <= 3;
 
   factory LeaderboardUserModel.fromJson(Map<String, dynamic> json) {
+    final parsedBadges = (json['badges'] is List)
+        ? (json['badges'] as List)
+            .whereType<Map>()
+            .map((b) => LeaderboardBadge.fromJson(Map<String, dynamic>.from(b)))
+            .toList()
+        : const <LeaderboardBadge>[];
+
     return LeaderboardUserModel(
       id: json['id'] is int ? json['id'] as int : int.parse(json['id'].toString()),
       name: json['name'] as String? ?? 'Student Contributor',
@@ -46,6 +77,7 @@ class LeaderboardUserModel {
       position: json['position'] is int
           ? json['position'] as int
           : (int.tryParse(json['position']?.toString() ?? '0') ?? 0),
+      badges: parsedBadges,
     );
   }
 
@@ -62,6 +94,7 @@ class LeaderboardUserModel {
       'challenges_completed': challengesCompleted,
       'contribution_count': contributionCount,
       'position': position,
+      'badges': badges.map((b) => b.toJson()).toList(),
     };
   }
 }

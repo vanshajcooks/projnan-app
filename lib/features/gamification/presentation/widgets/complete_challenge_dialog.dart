@@ -169,9 +169,9 @@ class _CompleteChallengeDialogState extends ConsumerState<CompleteChallengeDialo
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleComplete,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFBBF24),
+                      backgroundColor: AppTheme.amber,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     ),
                     child: _isSubmitting

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/obsidian_motion.dart';
 import '../../data/models/leaderboard_user_model.dart';
 
 class LeaderboardTile extends StatelessWidget {
@@ -11,13 +12,13 @@ class LeaderboardTile extends StatelessWidget {
   Color _getPositionBadgeColor(int pos) {
     switch (pos) {
       case 1:
-        return const Color(0xFFFFD700); // Gold
+        return AppTheme.amber;
       case 2:
-        return const Color(0xFFC0C0C0); // Silver
+        return const Color(0xFFE2E8F0);
       case 3:
-        return const Color(0xFFCD7F32); // Bronze
+        return const Color(0xFFF59E0B);
       default:
-        return AppTheme.textSecondary;
+        return AppTheme.textMuted;
     }
   }
 
@@ -26,101 +27,146 @@ class LeaderboardTile extends StatelessWidget {
     final posColor = _getPositionBadgeColor(user.position);
     final isTop = user.isTopThree;
 
-    return Card(
+    return TactilePressCard(
       margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            // Position Badge
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isTop ? posColor.withAlpha(40) : AppTheme.surface,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isTop ? posColor : AppTheme.border,
-                  width: isTop ? 1.5 : 1,
-                ),
-              ),
-              child: Text(
-                '#${user.position}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isTop ? posColor : AppTheme.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Avatar placeholder
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppTheme.primary.withAlpha(40),
-              child: Text(
-                user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.primaryLight),
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // User Info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    user.rank,
-                    style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-
-            // XP and points
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      accentColor: isTop ? posColor : null,
+      child: Row(
+        children: [
+          // Position Indicator
+          SizedBox(
+            width: 34,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(LucideIcons.zap, size: 13, color: Color(0xFFFBBF24)),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${user.xp} XP',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFFBBF24),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
+                if (user.position == 1) ...[
+                  Icon(LucideIcons.crown, size: 12, color: posColor),
+                  const SizedBox(height: 1),
+                ],
                 Text(
-                  '${user.challengesCompleted} challenges',
-                  style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                  '#${user.position}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: user.position == 1 ? 12.5 : 14,
+                    fontWeight: FontWeight.w800,
+                    color: posColor,
+                    fontFamily: AppTheme.monoFont,
+                  ),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+
+          // Borderless Frosted Avatar Squircle
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isTop
+                    ? [posColor.withAlpha(42), posColor.withAlpha(14)]
+                    : [Colors.white.withAlpha(18), Colors.white.withAlpha(7)],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+              style: TextStyle(
+                fontFamily: AppTheme.displayFont,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: isTop ? posColor : AppTheme.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // User Info & Vector Badges
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.name,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    color: AppTheme.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${user.rank} · ${user.challengesCompleted} challenges',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppTheme.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (user.badges.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      ...user.badges.take(3).map(
+                            (b) => Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: Tooltip(
+                                message: b.title,
+                                child: Icon(
+                                  badgeIconData(b.badgeIcon),
+                                  size: 13,
+                                  color: AppTheme.amber,
+                                ),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Borderless XP Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: isTop ? posColor.withAlpha(24) : Colors.white.withAlpha(12),
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.zap,
+                  size: 12,
+                  color: isTop ? posColor : AppTheme.amber,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${user.xp} XP',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isTop ? posColor : AppTheme.textPrimary,
+                    fontFamily: AppTheme.monoFont,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

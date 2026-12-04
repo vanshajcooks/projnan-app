@@ -5,9 +5,18 @@ import '../models/leaderboard_user_model.dart';
 
 abstract class IGamificationRepository {
   Future<List<ArenaChallengeModel>> getArenaChallenges();
+  Future<ArenaChallengeModel> createChallenge({
+    required String title,
+    required String description,
+    int xpReward = 150,
+    String tag = 'Challenge',
+    String difficulty = 'Medium',
+  });
+  Future<void> deleteChallenge(int challengeId);
   Future<bool> acceptChallenge(int challengeId);
   Future<Map<String, dynamic>> completeChallenge(int challengeId, {String? evidence});
   Future<List<LeaderboardUserModel>> getLeaderboard({int limit = 20});
+  Future<List<LeaderboardUserModel>> getLeaderboardByClass(int classId, {int limit = 20});
   Future<List<AchievementModel>> getAchievements();
 }
 
@@ -22,9 +31,41 @@ class GamificationRepository implements IGamificationRepository {
     final data = response.data;
     if (data is Map<String, dynamic> && data['data'] != null) {
       final list = data['data'] as List;
-      return list.map((item) => ArenaChallengeModel.fromJson(item as Map<String, dynamic>)).toList();
+      return list
+          .map((item) => ArenaChallengeModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
     }
     return [];
+  }
+
+  @override
+  Future<ArenaChallengeModel> createChallenge({
+    required String title,
+    required String description,
+    int xpReward = 150,
+    String tag = 'Challenge',
+    String difficulty = 'Medium',
+  }) async {
+    final response = await apiClient.post(
+      '/gamification/arena',
+      data: {
+        'title': title.trim(),
+        'description': description.trim(),
+        'xpReward': xpReward,
+        'tag': tag.trim(),
+        'difficulty': difficulty,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] != null) {
+      return ArenaChallengeModel.fromJson(Map<String, dynamic>.from(data['data'] as Map));
+    }
+    throw Exception(data?['message'] ?? 'Failed to create challenge');
+  }
+
+  @override
+  Future<void> deleteChallenge(int challengeId) async {
+    await apiClient.delete('/gamification/arena/$challengeId');
   }
 
   @override
@@ -61,7 +102,25 @@ class GamificationRepository implements IGamificationRepository {
     final data = response.data;
     if (data is Map<String, dynamic> && data['data'] != null) {
       final list = data['data'] as List;
-      return list.map((item) => LeaderboardUserModel.fromJson(item as Map<String, dynamic>)).toList();
+      return list
+          .map((item) => LeaderboardUserModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<List<LeaderboardUserModel>> getLeaderboardByClass(int classId, {int limit = 20}) async {
+    final response = await apiClient.get(
+      '/gamification/leaderboard',
+      queryParameters: {'limit': limit, 'classId': classId},
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] != null) {
+      final list = data['data'] as List;
+      return list
+          .map((item) => LeaderboardUserModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
     }
     return [];
   }
@@ -72,7 +131,9 @@ class GamificationRepository implements IGamificationRepository {
     final data = response.data;
     if (data is Map<String, dynamic> && data['data'] != null) {
       final list = data['data'] as List;
-      return list.map((item) => AchievementModel.fromJson(item as Map<String, dynamic>)).toList();
+      return list
+          .map((item) => AchievementModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
     }
     return [];
   }

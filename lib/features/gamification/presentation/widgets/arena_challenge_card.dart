@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_notifications.dart';
+import '../../../../core/widgets/obsidian_motion.dart';
+import '../../../auth/presentation/controllers/auth_state.dart';
 import '../../data/models/arena_challenge_model.dart';
 import '../controllers/gamification_controller.dart';
 import 'complete_challenge_dialog.dart';
@@ -15,189 +17,212 @@ class ArenaChallengeCard extends ConsumerWidget {
   Color _getDifficultyColor(String diff) {
     switch (diff.toLowerCase()) {
       case 'easy':
-        return AppTheme.success;
+        return AppTheme.emerald;
       case 'hard':
-        return AppTheme.error;
+        return AppTheme.pink;
       case 'medium':
       default:
-        return const Color(0xFFF97316);
+        return AppTheme.amber;
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final diffColor = _getDifficultyColor(challenge.difficulty);
+    bool isTeacher = false;
+    try {
+      isTeacher = ref.watch(authNotifierProvider).user?.isTeacher ?? false;
+    } catch (_) {}
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top badges row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: diffColor.withAlpha(30),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: diffColor.withAlpha(90)),
-                      ),
-                      child: Text(
-                        challenge.difficulty.toUpperCase(),
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: diffColor),
-                      ),
+    final accentColor = challenge.isCompleted
+        ? AppTheme.emerald
+        : (challenge.isAccepted ? AppTheme.cobalt : diffColor);
+
+    return TactilePressCard(
+      accentColor: accentColor,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Clean borderless metadata row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: ObsidianStatusBadge(
+                      label: '${challenge.tag} · ${challenge.difficulty}'.toUpperCase(),
+                      color: diffColor,
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppTheme.border),
-                      ),
-                      child: Text(
-                        challenge.tag,
-                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFBBF24).withAlpha(30),
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
+                  const SizedBox(width: 8),
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.zap, size: 12, color: Color(0xFFFBBF24)),
-                      const SizedBox(width: 4),
                       Text(
                         '+${challenge.xpReward} XP',
                         style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFFBBF24),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.amber,
+                          fontFamily: AppTheme.monoFont,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Title & Description
-            Text(
-              challenge.title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              challenge.description,
-              style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.3),
-            ),
-            const SizedBox(height: 16),
-
-            // Action / Status Row
-            if (challenge.isCompleted) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppTheme.success.withAlpha(35),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.success.withAlpha(80)),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.checkCircle2, size: 14, color: AppTheme.success),
-                    SizedBox(width: 6),
-                    Text(
-                      'Completed & Claimed',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.success),
-                    ),
-                  ],
-                ),
-              ),
-            ] else if (challenge.isAccepted) ...[
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withAlpha(35),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(LucideIcons.hourglass, size: 13, color: AppTheme.primaryLight),
-                        SizedBox(width: 5),
-                        Text(
-                          'In Progress',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.primaryLight),
+                      if (isTeacher) ...[
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () async {
+                            final ok = await ref
+                                .read(gamificationNotifierProvider.notifier)
+                                .deleteChallenge(challenge.id);
+                            if (context.mounted && ok) {
+                              AppToast.showSuccess(
+                                context,
+                                'Challenge removed.',
+                              );
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(100),
+                          child: const Padding(
+                            padding: EdgeInsets.all(5),
+                            child: Icon(
+                              LucideIcons.trash2,
+                              size: 14,
+                              color: AppTheme.error,
+                            ),
+                          ),
                         ),
                       ],
-                    ),
-                  ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFBBF24),
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      minimumSize: Size.zero,
-                    ),
-                    onPressed: () {
-                      CompleteChallengeDialog.show(
-                        context,
-                        challengeId: challenge.id,
-                        challengeTitle: challenge.title,
-                        xpReward: challenge.xpReward,
-                      );
-                    },
-                    icon: const Icon(LucideIcons.check, size: 14),
-                    label: const Text('Complete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ],
                   ),
                 ],
               ),
-            ] else ...[
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    minimumSize: Size.zero,
-                  ),
-                  onPressed: () async {
-                    final success = await ref
-                        .read(gamificationNotifierProvider.notifier)
-                        .acceptChallenge(challenge.id);
-                    if (success && context.mounted) {
-                      AppToast.showSuccess(context, 'Challenge accepted! Complete it to earn XP.');
-                    }
-                  },
-                  icon: const Icon(LucideIcons.play, size: 13),
-                  label: const Text('Accept Challenge', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 14),
+
+              // Display Title & Clean Description
+              Text(
+                challenge.title,
+                style: const TextStyle(
+                  fontFamily: AppTheme.displayFont,
+                  fontSize: 17.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: AppTheme.textPrimary,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                challenge.description,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary,
+                  height: 1.5,
                 ),
               ),
             ],
-          ],
-        ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // Sleek capsule status or iOS pill CTA
+          if (isTeacher)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(10),
+                borderRadius: BorderRadius.circular(100),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                'Active for Students · +${challenge.xpReward} XP',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textSecondary,
+                  fontFamily: AppTheme.monoFont,
+                ),
+              ),
+            )
+          else if (challenge.isCompleted)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.emerald.withAlpha(24),
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    LucideIcons.checkCircle2,
+                    size: 14,
+                    color: AppTheme.emerald,
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Completed & Claimed',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.emerald,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (challenge.isAccepted)
+            Row(
+              children: [
+                const ObsidianStatusBadge(
+                  label: 'IN PROGRESS',
+                  color: AppTheme.cobalt,
+                  showDot: true,
+                ),
+                const Spacer(),
+                ObsidianPillButton(
+                  label: 'Complete',
+                  icon: LucideIcons.check,
+                  isPrimary: true,
+                  compact: true,
+                  onTap: () {
+                    CompleteChallengeDialog.show(
+                      context,
+                      challengeId: challenge.id,
+                      challengeTitle: challenge.title,
+                      xpReward: challenge.xpReward,
+                    );
+                  },
+                ),
+              ],
+            )
+          else
+            Align(
+              alignment: Alignment.centerRight,
+              child: ObsidianPillButton(
+                label: 'Accept Challenge',
+                icon: LucideIcons.arrowRight,
+                tintColor: AppTheme.cobalt,
+                onTap: () async {
+                  final success = await ref
+                      .read(gamificationNotifierProvider.notifier)
+                      .acceptChallenge(challenge.id);
+                  if (success && context.mounted) {
+                    AppToast.showSuccess(
+                      context,
+                      'Challenge accepted! Complete it to earn XP.',
+                    );
+                  }
+                },
+              ),
+            ),
+        ],
       ),
     );
   }

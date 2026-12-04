@@ -22,7 +22,7 @@ class AchievementModel {
       id: json['id'] is int ? json['id'] as int : int.parse(json['id'].toString()),
       userId: json['user_id'] != null ? int.tryParse(json['user_id'].toString()) : null,
       title: json['title'] as String? ?? 'Achievement',
-      badgeIcon: json['badge_icon'] as String? ?? '🏆',
+      badgeIcon: json['badge_icon'] as String? ?? 'trophy',
       description: json['description'] as String? ?? '',
       xpReward: json['xp_reward'] is int
           ? json['xp_reward'] as int

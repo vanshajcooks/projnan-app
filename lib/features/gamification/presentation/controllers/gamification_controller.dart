@@ -18,6 +18,7 @@ class GamificationState {
   final List<AchievementModel> achievements;
   final String? errorMessage;
   final int activeTab; // 0: Arena Challenges, 1: Leaderboard, 2: Badges
+  final int? selectedClassId;
 
   const GamificationState({
     this.isLoading = true,
@@ -27,6 +28,7 @@ class GamificationState {
     this.achievements = const [],
     this.errorMessage,
     this.activeTab = 0,
+    this.selectedClassId,
   });
 
   GamificationState copyWith({
@@ -37,6 +39,8 @@ class GamificationState {
     List<AchievementModel>? achievements,
     String? errorMessage,
     int? activeTab,
+    int? selectedClassId,
+    bool clearSelectedClass = false,
   }) {
     return GamificationState(
       isLoading: isLoading ?? this.isLoading,
@@ -46,6 +50,7 @@ class GamificationState {
       achievements: achievements ?? this.achievements,
       errorMessage: errorMessage,
       activeTab: activeTab ?? this.activeTab,
+      selectedClassId: clearSelectedClass ? null : (selectedClassId ?? this.selectedClassId),
     );
   }
 }
@@ -61,9 +66,10 @@ class GamificationNotifier extends Notifier<GamificationState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final repo = ref.read(gamificationRepositoryProvider);
+      final classId = state.selectedClassId;
       final results = await Future.wait([
         repo.getArenaChallenges(),
-        repo.getLeaderboard(),
+        classId != null ? repo.getLeaderboardByClass(classId) : repo.getLeaderboard(),
         repo.getAchievements(),
       ]);
 
@@ -78,8 +84,66 @@ class GamificationNotifier extends Notifier<GamificationState> {
     }
   }
 
+  Future<void> filterLeaderboard(int? classId) async {
+    state = state.copyWith(
+      selectedClassId: classId,
+      clearSelectedClass: classId == null,
+    );
+    try {
+      final repo = ref.read(gamificationRepositoryProvider);
+      final list = classId != null
+          ? await repo.getLeaderboardByClass(classId)
+          : await repo.getLeaderboard();
+      state = state.copyWith(leaderboard: list);
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+    }
+  }
+
   void setActiveTab(int tabIndex) {
     state = state.copyWith(activeTab: tabIndex);
+  }
+
+  Future<bool> createChallenge({
+    required String title,
+    required String description,
+    int xpReward = 150,
+    String tag = 'Challenge',
+    String difficulty = 'Medium',
+  }) async {
+    state = state.copyWith(isSubmitting: true, errorMessage: null);
+    try {
+      final repo = ref.read(gamificationRepositoryProvider);
+      final created = await repo.createChallenge(
+        title: title,
+        description: description,
+        xpReward: xpReward,
+        tag: tag,
+        difficulty: difficulty,
+      );
+      state = state.copyWith(
+        isSubmitting: false,
+        challenges: [created, ...state.challenges],
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(isSubmitting: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> deleteChallenge(int challengeId) async {
+    try {
+      final repo = ref.read(gamificationRepositoryProvider);
+      await repo.deleteChallenge(challengeId);
+      state = state.copyWith(
+        challenges: state.challenges.where((c) => c.id != challengeId).toList(),
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
   }
 
   Future<bool> acceptChallenge(int challengeId) async {
@@ -87,7 +151,6 @@ class GamificationNotifier extends Notifier<GamificationState> {
       final repo = ref.read(gamificationRepositoryProvider);
       final success = await repo.acceptChallenge(challengeId);
       if (success) {
-        // Optimistically update challenge state to accepted
         final updated = state.challenges.map((c) {
           if (c.id == challengeId) {
             return ArenaChallengeModel(
@@ -121,7 +184,6 @@ class GamificationNotifier extends Notifier<GamificationState> {
       final success = result['success'] == true;
 
       if (success) {
-        // Optimistically update challenge state to completed
         final updated = state.challenges.map((c) {
           if (c.id == challengeId) {
             return ArenaChallengeModel(
@@ -139,9 +201,10 @@ class GamificationNotifier extends Notifier<GamificationState> {
           return c;
         }).toList();
 
-        // Refresh user achievements & auth user XP
         final achievements = await repo.getAchievements();
-        final leaderboard = await repo.getLeaderboard();
+        final leaderboard = state.selectedClassId != null
+            ? await repo.getLeaderboardByClass(state.selectedClassId!)
+            : await repo.getLeaderboard();
 
         state = state.copyWith(
           isSubmitting: false,
@@ -149,10 +212,18 @@ class GamificationNotifier extends Notifier<GamificationState> {
           achievements: achievements,
           leaderboard: leaderboard,
         );
-      } else {
-        state = state.copyWith(isSubmitting: false);
+
+        try {
+          if (ref.exists(authNotifierProvider) &&
+              ref.read(authNotifierProvider).isAuthenticated) {
+            ref.read(authNotifierProvider.notifier).checkAuthStatus();
+          }
+        } catch (_) {}
+
+        return true;
       }
-      return success;
+      state = state.copyWith(isSubmitting: false);
+      return false;
     } catch (e) {
       state = state.copyWith(isSubmitting: false, errorMessage: e.toString());
       return false;
@@ -160,6 +231,7 @@ class GamificationNotifier extends Notifier<GamificationState> {
   }
 }
 
-final gamificationNotifierProvider = NotifierProvider<GamificationNotifier, GamificationState>(() {
+final gamificationNotifierProvider =
+    NotifierProvider<GamificationNotifier, GamificationState>(() {
   return GamificationNotifier();
 });
