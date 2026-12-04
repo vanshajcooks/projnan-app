@@ -1,3 +1,70 @@
+class TaskVerificationModel {
+  final int? id;
+  final int? taskId;
+  final int? activityId;
+  final double confidenceScore; // 0.0 .. 1.0
+  final String? explanation;
+  final String? verificationState;
+  final String? suggestedEvidence;
+  final String? verifiedByName;
+
+  const TaskVerificationModel({
+    this.id,
+    this.taskId,
+    this.activityId,
+    this.confidenceScore = 0.0,
+    this.explanation,
+    this.verificationState,
+    this.suggestedEvidence,
+    this.verifiedByName,
+  });
+
+  int get confidencePercent => confidenceScore <= 1.0
+      ? (confidenceScore * 100).round()
+      : confidenceScore.round().clamp(0, 100);
+
+  factory TaskVerificationModel.fromJson(Map<String, dynamic> json) {
+    final rawScore = json['confidence_score'] ?? json['confidenceScore'];
+    final score = rawScore is num
+        ? rawScore.toDouble()
+        : (double.tryParse(rawScore?.toString() ?? '0') ?? 0.0);
+
+    return TaskVerificationModel(
+      id: json['id'] != null ? int.tryParse(json['id'].toString()) : null,
+      taskId: json['task_id'] != null
+          ? int.tryParse(json['task_id'].toString())
+          : null,
+      activityId: json['activity_id'] != null
+          ? int.tryParse(json['activity_id'].toString())
+          : null,
+      confidenceScore: score,
+      explanation: json['explanation'] as String?,
+      verificationState:
+          json['verification_state'] as String? ??
+          json['verificationState'] as String?,
+      suggestedEvidence:
+          json['suggested_evidence'] as String? ??
+          json['suggestedEvidence'] as String?,
+      verifiedByName:
+          json['verified_by_name'] as String? ??
+          json['verifiedByName'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'task_id': taskId,
+      'activity_id': activityId,
+      'confidence_score': confidenceScore,
+      'explanation': explanation,
+      'verification_state': verificationState,
+      'suggested_evidence': suggestedEvidence,
+      'verified_by_name': verifiedByName,
+    };
+  }
+}
+
 class TaskModel {
   final int id;
   final int projectId;
@@ -16,6 +83,7 @@ class TaskModel {
   final int xpValue;
   final String? verificationStatus; // 'pending', 'verified', 'rejected'
   final String? completionEvidence;
+  final TaskVerificationModel? verification;
 
   const TaskModel({
     required this.id,
@@ -35,6 +103,7 @@ class TaskModel {
     this.xpValue = 50,
     this.verificationStatus,
     this.completionEvidence,
+    this.verification,
   });
 
   bool get isCompleted => status.toLowerCase() == 'completed';
@@ -42,20 +111,28 @@ class TaskModel {
   bool get isPendingVerification => status.toLowerCase() == 'verification pending';
   bool get isVerified => verificationStatus?.toLowerCase() == 'verified';
   bool get isRejected => verificationStatus?.toLowerCase() == 'rejected';
-  bool get hasEvidence => completionEvidence != null && completionEvidence!.trim().isNotEmpty;
+  bool get hasEvidence =>
+      completionEvidence != null && completionEvidence!.trim().isNotEmpty;
 
   factory TaskModel.fromJson(Map<String, dynamic> json) {
+    final verJson = json['verification'];
     return TaskModel(
-      id: json['id'] is int ? json['id'] as int : int.parse(json['id'].toString()),
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.parse(json['id'].toString()),
       projectId: json['project_id'] is int
           ? json['project_id'] as int
           : (int.tryParse(json['project_id']?.toString() ?? '0') ?? 0),
       projectName: json['project_name'] as String?,
-      milestoneId: json['milestone_id'] != null ? int.tryParse(json['milestone_id'].toString()) : null,
+      milestoneId: json['milestone_id'] != null
+          ? int.tryParse(json['milestone_id'].toString())
+          : null,
       milestoneTitle: json['milestone_title'] as String?,
       title: json['title'] as String? ?? 'Untitled Task',
       description: json['description'] as String?,
-      assignedToId: json['assigned_to_id'] != null ? int.tryParse(json['assigned_to_id'].toString()) : null,
+      assignedToId: json['assigned_to_id'] != null
+          ? int.tryParse(json['assigned_to_id'].toString())
+          : null,
       assignedToName: json['assigned_to_name'] as String?,
       assignedToAvatar: json['assigned_to_avatar'] as String?,
       priority: (json['priority'] as String?)?.toLowerCase() ?? 'medium',
@@ -67,6 +144,9 @@ class TaskModel {
           : (int.tryParse(json['xp_value']?.toString() ?? '50') ?? 50),
       verificationStatus: json['verification_status'] as String?,
       completionEvidence: json['completion_evidence'] as String?,
+      verification: verJson is Map
+          ? TaskVerificationModel.fromJson(Map<String, dynamic>.from(verJson))
+          : null,
     );
   }
 
@@ -89,6 +169,7 @@ class TaskModel {
       'xp_value': xpValue,
       'verification_status': verificationStatus,
       'completion_evidence': completionEvidence,
+      if (verification != null) 'verification': verification!.toJson(),
     };
   }
 
@@ -110,6 +191,7 @@ class TaskModel {
     int? xpValue,
     String? verificationStatus,
     String? completionEvidence,
+    TaskVerificationModel? verification,
   }) {
     return TaskModel(
       id: id ?? this.id,
@@ -129,6 +211,7 @@ class TaskModel {
       xpValue: xpValue ?? this.xpValue,
       verificationStatus: verificationStatus ?? this.verificationStatus,
       completionEvidence: completionEvidence ?? this.completionEvidence,
+      verification: verification ?? this.verification,
     );
   }
 }

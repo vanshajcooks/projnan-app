@@ -4,7 +4,7 @@ import '../models/task_model.dart';
 
 abstract class ITasksRepository {
   Future<List<TaskModel>> getMyTasks();
-  Future<List<TaskModel>> getAllTasks({String? status, String? priority, int? projectId});
+  Future<List<TaskModel>> getAllTasks({String? status, String? priority, int? projectId, bool allAccessible = true});
   Future<List<TaskModel>> getProjectTasks(int projectId);
   Future<TaskModel> updateTaskStatus(int taskId, String newStatus);
   Future<TaskModel> submitEvidence(int taskId, String evidence);
@@ -68,11 +68,15 @@ class TasksRepository implements ITasksRepository {
   }
 
   @override
-  Future<List<TaskModel>> getAllTasks({String? status, String? priority, int? projectId}) async {
+  Future<List<TaskModel>> getAllTasks({String? status, String? priority, int? projectId, bool allAccessible = true}) async {
     final queryParams = <String, dynamic>{};
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
     if (priority != null && priority.isNotEmpty) queryParams['priority'] = priority;
-    if (projectId != null) queryParams['projectId'] = projectId;
+    if (projectId != null) {
+      queryParams['projectId'] = projectId;
+    } else if (allAccessible) {
+      queryParams['allAccessible'] = 'true';
+    }
 
     final response = await apiClient.get('/tasks', queryParameters: queryParams.isEmpty ? null : queryParams);
     final data = response.data;

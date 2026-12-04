@@ -80,10 +80,10 @@ class _SubmitEvidenceDialogState extends ConsumerState<SubmitEvidenceDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.primary.withAlpha(35),
+                      color: AppTheme.cobalt.withAlpha(30),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(LucideIcons.fileCheck, size: 22, color: AppTheme.primaryLight),
+                    child: const Icon(LucideIcons.fileCheck, size: 22, color: AppTheme.cobalt),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
@@ -160,16 +160,14 @@ class _SubmitEvidenceDialogState extends ConsumerState<SubmitEvidenceDialog> {
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     ),
                     child: _isSubmitting
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                           )
                         : const Text('Submit Evidence', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),

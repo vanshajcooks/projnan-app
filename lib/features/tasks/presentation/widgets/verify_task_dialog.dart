@@ -148,7 +148,7 @@ class _VerifyTaskDialogState extends ConsumerState<VerifyTaskDialog> {
                       const SizedBox(height: 4),
                       Text(
                         widget.task.completionEvidence!,
-                        style: const TextStyle(fontSize: 12, color: AppTheme.primaryLight, height: 1.3),
+                        style: const TextStyle(fontSize: 12, color: AppTheme.cobalt, height: 1.3),
                       ),
                     ],
                   ],
@@ -273,9 +273,9 @@ class _VerifyTaskDialogState extends ConsumerState<VerifyTaskDialog> {
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleConfirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _isApproved ? AppTheme.success : AppTheme.error,
+                      backgroundColor: _isApproved ? AppTheme.emerald : AppTheme.error,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     ),
                     child: _isSubmitting

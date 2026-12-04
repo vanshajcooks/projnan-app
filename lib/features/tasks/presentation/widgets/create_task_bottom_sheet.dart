@@ -139,10 +139,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(35),
+                    color: AppTheme.cobalt.withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.listPlus, size: 22, color: AppTheme.primaryLight),
+                  child: const Icon(LucideIcons.listPlus, size: 22, color: AppTheme.cobalt),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -302,7 +302,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               min: 25,
               max: 200,
               divisions: 7,
-              activeColor: AppTheme.primary,
+              activeColor: AppTheme.amber,
               inactiveColor: AppTheme.border,
               onChanged: (val) => setState(() => _xpValue = val.round()),
             ),
@@ -317,7 +317,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                     )
                   : const Text('Create Task', style: TextStyle(fontSize: 16)),
             ),
@@ -355,16 +355,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       selected: isSelected,
       showCheckmark: false,
       onSelected: (_) => setState(() => _selectedTaskType = value),
-      selectedColor: AppTheme.primary.withAlpha(45),
+      selectedColor: AppTheme.cobalt.withAlpha(35),
       backgroundColor: AppTheme.surface,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? AppTheme.primaryLight : AppTheme.textSecondary,
+        color: isSelected ? AppTheme.cobalt : AppTheme.textSecondary,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isSelected ? AppTheme.primary : AppTheme.border),
+        side: BorderSide(color: isSelected ? AppTheme.cobalt : AppTheme.border),
       ),
     );
   }

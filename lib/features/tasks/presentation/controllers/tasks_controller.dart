@@ -174,6 +174,12 @@ class TasksNotifier extends Notifier<TasksState> {
 
       final updatedList = state.tasks.map((t) => t.id == taskId ? updated : t).toList();
       state = state.copyWith(tasks: updatedList);
+      try {
+        if (ref.exists(authNotifierProvider) &&
+            ref.read(authNotifierProvider).isAuthenticated) {
+          ref.read(authNotifierProvider.notifier).checkAuthStatus();
+        }
+      } catch (_) {}
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
