@@ -10,11 +10,16 @@ import 'package:probon_app/features/projects/data/models/project_model.dart';
 import 'package:probon_app/features/projects/data/repositories/projects_repository.dart';
 import 'package:probon_app/features/projects/presentation/controllers/projects_controller.dart';
 import 'package:probon_app/features/projects/presentation/screens/project_command_center_screen.dart';
+import 'package:probon_app/features/tasks/data/models/task_model.dart';
+import 'package:probon_app/features/tasks/data/repositories/tasks_repository.dart';
+import 'package:probon_app/features/tasks/presentation/controllers/tasks_controller.dart';
 
 class MockProjectsRepository extends Mock implements IProjectsRepository {}
+class MockTasksRepository extends Mock implements ITasksRepository {}
 
 void main() {
   late MockProjectsRepository mockRepository;
+  late MockTasksRepository mockTasksRepository;
 
   final sampleProject = ProjectModel(
     id: 107,
@@ -89,18 +94,21 @@ void main() {
 
   setUp(() {
     mockRepository = MockProjectsRepository();
+    mockTasksRepository = MockTasksRepository();
     when(() => mockRepository.getProjectById(107)).thenAnswer((_) async => sampleProject);
     when(() => mockRepository.getCommits(107)).thenAnswer((_) async => sampleCommits);
     when(() => mockRepository.getPullRequests(107)).thenAnswer((_) async => <GitHubActivityModel>[]);
     when(() => mockRepository.getIssues(107)).thenAnswer((_) async => <GitHubActivityModel>[]);
     when(() => mockRepository.getProjectFeedback(107)).thenAnswer((_) async => sampleFeedbacks);
     when(() => mockRepository.getProjectAnalytics(107)).thenAnswer((_) async => const ProjectAnalyticsModel());
+    when(() => mockTasksRepository.getProjectTasks(107)).thenAnswer((_) async => <TaskModel>[]);
   });
 
   Widget buildTestWidget() {
     return ProviderScope(
       overrides: [
         projectsRepositoryProvider.overrideWithValue(mockRepository),
+        tasksRepositoryProvider.overrideWithValue(mockTasksRepository),
       ],
       child: const MaterialApp(
         home: ProjectCommandCenterScreen(projectId: 107),

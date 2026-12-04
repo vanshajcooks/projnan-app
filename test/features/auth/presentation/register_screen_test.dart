@@ -39,14 +39,15 @@ void main() {
 
       await tester.pumpWidget(buildTestableWidget());
 
-      expect(find.text('Join Probon'), findsOneWidget);
+      expect(find.text('Join ProjNaN'), findsOneWidget);
       expect(find.text('Student'), findsOneWidget);
       expect(find.text('Teacher / Mentor'), findsOneWidget);
       expect(find.text('Full Name'), findsOneWidget);
       expect(find.text('Username'), findsOneWidget);
       expect(find.text('Email Address'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
-      expect(find.text('Class Code (Optional)'), findsOneWidget);
+      expect(find.text('GitHub Username (Optional — for commit XP)'), findsOneWidget);
+      expect(find.text('Class Join Code (Optional)'), findsOneWidget);
       expect(find.byType(ElevatedButton), findsOneWidget);
     });
 

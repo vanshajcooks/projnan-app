@@ -9,11 +9,16 @@ import 'package:probon_app/features/projects/data/models/project_model.dart';
 import 'package:probon_app/features/projects/data/repositories/projects_repository.dart';
 import 'package:probon_app/features/projects/presentation/controllers/project_detail_controller.dart';
 import 'package:probon_app/features/projects/presentation/controllers/projects_controller.dart';
+import 'package:probon_app/features/tasks/data/models/task_model.dart';
+import 'package:probon_app/features/tasks/data/repositories/tasks_repository.dart';
+import 'package:probon_app/features/tasks/presentation/controllers/tasks_controller.dart';
 
 class MockProjectsRepository extends Mock implements IProjectsRepository {}
+class MockTasksRepository extends Mock implements ITasksRepository {}
 
 void main() {
   late MockProjectsRepository mockRepository;
+  late MockTasksRepository mockTasksRepository;
   late ProviderContainer container;
 
   final sampleProject = ProjectModel(
@@ -66,10 +71,13 @@ void main() {
 
   setUp(() {
     mockRepository = MockProjectsRepository();
+    mockTasksRepository = MockTasksRepository();
     when(() => mockRepository.getProjectAnalytics(any())).thenAnswer((_) async => const ProjectAnalyticsModel());
+    when(() => mockTasksRepository.getProjectTasks(any())).thenAnswer((_) async => <TaskModel>[]);
     container = ProviderContainer(
       overrides: [
         projectsRepositoryProvider.overrideWithValue(mockRepository),
+        tasksRepositoryProvider.overrideWithValue(mockTasksRepository),
       ],
     );
   });

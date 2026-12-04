@@ -9,11 +9,16 @@ import 'package:probon_app/features/projects/data/models/project_model.dart';
 import 'package:probon_app/features/projects/data/repositories/projects_repository.dart';
 import 'package:probon_app/features/projects/presentation/controllers/projects_controller.dart';
 import 'package:probon_app/features/projects/presentation/screens/project_command_center_screen.dart';
+import 'package:probon_app/features/tasks/data/models/task_model.dart';
+import 'package:probon_app/features/tasks/data/repositories/tasks_repository.dart';
+import 'package:probon_app/features/tasks/presentation/controllers/tasks_controller.dart';
 
 class MockProjectsRepository extends Mock implements IProjectsRepository {}
+class MockTasksRepository extends Mock implements ITasksRepository {}
 
 void main() {
   late MockProjectsRepository mockProjectsRepository;
+  late MockTasksRepository mockTasksRepository;
 
   const testProject = ProjectModel(
     id: 1,
@@ -66,18 +71,21 @@ void main() {
 
   setUp(() {
     mockProjectsRepository = MockProjectsRepository();
+    mockTasksRepository = MockTasksRepository();
     when(() => mockProjectsRepository.getProjectById(1)).thenAnswer((_) async => testProject);
     when(() => mockProjectsRepository.getCommits(1)).thenAnswer((_) async => []);
     when(() => mockProjectsRepository.getPullRequests(1)).thenAnswer((_) async => []);
     when(() => mockProjectsRepository.getIssues(1)).thenAnswer((_) async => []);
     when(() => mockProjectsRepository.getProjectFeedback(1)).thenAnswer((_) async => <FeedbackModel>[]);
     when(() => mockProjectsRepository.getProjectAnalytics(1)).thenAnswer((_) async => testAnalytics);
+    when(() => mockTasksRepository.getProjectTasks(1)).thenAnswer((_) async => <TaskModel>[]);
   });
 
   Widget createWidgetUnderTest() {
     return ProviderScope(
       overrides: [
         projectsRepositoryProvider.overrideWithValue(mockProjectsRepository),
+        tasksRepositoryProvider.overrideWithValue(mockTasksRepository),
       ],
       child: const MaterialApp(
         home: ProjectCommandCenterScreen(projectId: 1),

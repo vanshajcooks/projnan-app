@@ -46,13 +46,28 @@ class FakeAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   }) async => true;
   @override
   Future<Map<String, dynamic>> forgotPassword(String email) async => {'success': true};
   @override
   Future<Map<String, dynamic>> resendVerification() async => {'success': true};
   @override
+  Future<Map<String, dynamic>> verifyEmail(String token) async => {'success': true};
+  @override
   Future<Map<String, dynamic>> resetPassword({required String token, required String newPassword}) async => {'success': true};
+  @override
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  }) async => initialUser!;
+  @override
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => {'success': true};
 }
 
 void main() {
@@ -112,7 +127,8 @@ void main() {
 
       // User Overview Card
       expect(find.text('Aryan Patel'), findsOneWidget);
-      expect(find.text('350'), findsOneWidget); // XP
+      expect(find.text('350'), findsWidgets); // Hero + Total Verified XP card
+      expect(find.text('TOTAL VERIFIED XP'), findsOneWidget);
       expect(find.text('Contributor Level 2'), findsOneWidget);
 
       // Metric tiles
@@ -153,7 +169,7 @@ void main() {
       await tester.tap(find.widgetWithText(NavigationDestination, 'Profile'));
       await tester.pumpAndSettle();
 
-      expect(find.text('@aryan'), findsOneWidget);
+      expect(find.textContaining('@aryan'), findsOneWidget);
       expect(find.text('aryan@example.com'), findsOneWidget);
       expect(find.text('Sign Out'), findsOneWidget);
     });

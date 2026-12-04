@@ -162,11 +162,26 @@ class FakeAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
     required String password,
     required String role,
     String? classCode,
+    String? githubUsername,
   }) async => true;
   @override
   Future<Map<String, dynamic>> forgotPassword(String email) async => {'success': true};
   @override
   Future<Map<String, dynamic>> resendVerification() async => {'success': true};
   @override
+  Future<Map<String, dynamic>> verifyEmail(String token) async => {'success': true};
+  @override
   Future<Map<String, dynamic>> resetPassword({required String token, required String newPassword}) async => {'success': true};
+  @override
+  Future<UserModel> updateProfile({
+    String? name,
+    String? bio,
+    String? githubUsername,
+    String? avatar,
+  }) async => initialUser!;
+  @override
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => {'success': true};
 }
