@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_notifications.dart';
@@ -8,6 +9,7 @@ import '../../../auth/presentation/controllers/auth_state.dart';
 import '../../data/models/class_roster_model.dart';
 import '../controllers/classes_controller.dart';
 import '../widgets/create_team_dialog.dart';
+import '../widgets/team_detail_sheet.dart';
 
 class ClassRosterScreen extends ConsumerStatefulWidget {
   final int classId;
@@ -38,6 +40,50 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
     AppToast.showSuccess(context, 'Class code $code copied to clipboard!');
   }
 
+  Future<void> _confirmDeleteClass(String className) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppTheme.border),
+        ),
+        title: const Text(
+          'Delete Class',
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+        ),
+        content: Text(
+          'Delete class "$className" and all its teams and projects? This cannot be undone.',
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error, foregroundColor: Colors.white),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final ok = await ref.read(classesNotifierProvider.notifier).deleteClass(widget.classId);
+      if (mounted) {
+        if (ok) {
+          AppToast.showSuccess(context, 'Class "$className" deleted');
+          context.go('/dashboard');
+        } else {
+          AppToast.showError(context, 'Failed to delete class');
+        }
+      }
+    }
+  }
+
   Future<void> _confirmRemoveStudent(int studentId, String studentName) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -61,7 +107,7 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Remove'),
           ),
@@ -98,7 +144,7 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
           title: const Text('Class Details'),
         ),
         body: const Center(
-          child: CircularProgressIndicator(color: AppTheme.primary),
+          child: CircularProgressIndicator(color: AppTheme.cobalt),
         ),
       );
     }
@@ -155,10 +201,16 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                 .read(classRosterNotifierProvider(widget.classId).notifier)
                 .fetchRoster(),
           ),
+          if (isTeacherOrOwner)
+            IconButton(
+              icon: const Icon(LucideIcons.trash2, size: 18, color: AppTheme.pink),
+              tooltip: 'Delete Class',
+              onPressed: () => _confirmDeleteClass(roster.name),
+            ),
         ],
       ),
       body: RefreshIndicator(
-        color: AppTheme.primary,
+        color: AppTheme.cobalt,
         backgroundColor: AppTheme.surface,
         onRefresh: () async {
           await ref
@@ -188,7 +240,7 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                               roster.name,
                               style: const TextStyle(
                                 fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w800,
                                 color: AppTheme.textPrimary,
                               ),
                             ),
@@ -209,9 +261,9 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppTheme.primary.withAlpha(35),
+                            color: AppTheme.cobalt.withAlpha(25),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppTheme.primary.withAlpha(90)),
+                            border: Border.all(color: AppTheme.cobalt.withAlpha(80)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -245,7 +297,6 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                     ),
                   ],
                   const SizedBox(height: 14),
-                  // Summary stats row
                   Row(
                     children: [
                       _buildHeaderChip(
@@ -268,13 +319,12 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
               ),
             ),
 
-            // Tab bar
             Container(
               color: AppTheme.surface,
               child: TabBar(
                 controller: _tabController,
-                indicatorColor: AppTheme.primary,
-                labelColor: AppTheme.primaryLight,
+                indicatorColor: AppTheme.cobalt,
+                labelColor: AppTheme.textPrimary,
                 unselectedLabelColor: AppTheme.textSecondary,
                 tabs: [
                   Tab(text: 'Students (${roster.members.length})'),
@@ -284,7 +334,6 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
               ),
             ),
 
-            // Tab View Body
             Expanded(
               child: TabBarView(
                 controller: _tabController,
@@ -305,7 +354,7 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceElevated,
+        color: AppTheme.surfaceSubtle,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppTheme.border),
       ),
@@ -367,7 +416,7 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: AppTheme.primary.withAlpha(45),
+                backgroundColor: AppTheme.cobalt.withAlpha(35),
                 child: Text(
                   member.name.isNotEmpty ? member.name[0].toUpperCase() : 'S',
                   style: const TextStyle(
@@ -400,12 +449,12 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: isOwner
-                                ? AppTheme.primary.withAlpha(40)
-                                : AppTheme.surfaceElevated,
+                                ? AppTheme.cobalt.withAlpha(35)
+                                : AppTheme.surfaceSubtle,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(
                               color: isOwner
-                                  ? AppTheme.primary.withAlpha(90)
+                                  ? AppTheme.cobalt.withAlpha(90)
                                   : AppTheme.border,
                             ),
                           ),
@@ -484,45 +533,54 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
                   separatorBuilder: (context, index) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final team = roster.teams[index];
-                    return Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.border),
+                    return InkWell(
+                      onTap: () => TeamDetailSheet.show(
+                        context,
+                        teamId: team.id,
+                        classId: roster.id,
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primary.withAlpha(35),
-                              borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppTheme.cobalt.withAlpha(30),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(LucideIcons.users, size: 18, color: AppTheme.primaryLight),
                             ),
-                            child: const Icon(LucideIcons.users, size: 18, color: AppTheme.primaryLight),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  team.name,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.textPrimary,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    team.name,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.textPrimary,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Leader: ${team.leaderName ?? "Not assigned"} · ${team.memberCount} members · ${team.projectCount} projects',
-                                  style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                                ),
-                              ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Leader: ${team.leaderName ?? "Not assigned"} · ${team.memberCount} members · ${team.projectCount} projects',
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            const Icon(LucideIcons.chevronRight, size: 16, color: AppTheme.textMuted),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -548,61 +606,66 @@ class _ClassRosterScreenState extends ConsumerState<ClassRosterScreen> with Sing
       separatorBuilder: (context, index) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final project = roster.projects[index];
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTheme.border),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceElevated,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.border),
+        return InkWell(
+          onTap: () => context.push('/projects/${project.id}'),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: const Icon(LucideIcons.folderGit2, size: 18, color: AppTheme.primaryLight),
                 ),
-                child: const Icon(LucideIcons.folderGit2, size: 18, color: AppTheme.primaryLight),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project.name,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Team: ${project.teamName ?? "General"}',
-                      style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withAlpha(30),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  (project.status ?? 'active').toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryLight,
+                      const SizedBox(height: 2),
+                      Text(
+                        'Team: ${project.teamName ?? "General"}',
+                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppTheme.emerald.withAlpha(25),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppTheme.emerald.withAlpha(80)),
+                  ),
+                  child: Text(
+                    (project.status ?? 'active').toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.emerald,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

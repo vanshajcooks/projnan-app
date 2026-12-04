@@ -74,7 +74,7 @@ class _CreateClassDialogState extends ConsumerState<CreateClassDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppTheme.surfaceElevated,
+      backgroundColor: AppTheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppTheme.border),
@@ -192,7 +192,7 @@ class _CreateClassDialogState extends ConsumerState<CreateClassDialog> {
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                       )
                     : const Text('Create Class'),
               ),

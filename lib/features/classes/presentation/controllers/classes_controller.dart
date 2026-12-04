@@ -89,12 +89,68 @@ class ClassesNotifier extends Notifier<ClassesState> {
     }
   }
 
+  Future<bool> deleteClass(int classId) async {
+    try {
+      final repo = ref.read(classesRepositoryProvider);
+      final success = await repo.deleteClass(classId);
+      if (success) {
+        await fetchClassesAndTeams();
+      }
+      return success;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> createTeam(String name, int classId) async {
     try {
       final repo = ref.read(classesRepositoryProvider);
       await repo.createTeam(name, classId);
       await fetchClassesAndTeams();
       return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> joinTeam(int teamId) async {
+    try {
+      final repo = ref.read(classesRepositoryProvider);
+      final success = await repo.joinTeam(teamId);
+      if (success) {
+        await fetchClassesAndTeams();
+      }
+      return success;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> leaveTeam(int teamId) async {
+    try {
+      final repo = ref.read(classesRepositoryProvider);
+      final success = await repo.leaveTeam(teamId);
+      if (success) {
+        await fetchClassesAndTeams();
+      }
+      return success;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> deleteTeam(int teamId) async {
+    try {
+      final repo = ref.read(classesRepositoryProvider);
+      final success = await repo.deleteTeam(teamId);
+      if (success) {
+        await fetchClassesAndTeams();
+      }
+      return success;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
       return false;
@@ -162,6 +218,21 @@ class ClassRosterNotifier extends Notifier<ClassRosterState> {
         return true;
       }
       return false;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> joinTeam(int teamId) async {
+    try {
+      final repo = ref.read(classesRepositoryProvider);
+      final success = await repo.joinTeam(teamId);
+      if (success) {
+        await fetchRoster();
+        ref.read(classesNotifierProvider.notifier).fetchClassesAndTeams();
+      }
+      return success;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
       return false;

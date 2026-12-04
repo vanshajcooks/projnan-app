@@ -72,6 +72,9 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
     if (mounted) {
       setState(() => _isLoading = false);
       if (success) {
+        if (widget.initialClassId != null) {
+          ref.read(classRosterNotifierProvider(widget.initialClassId!).notifier).fetchRoster();
+        }
         Navigator.of(context).pop();
         AppToast.showSuccess(context, 'Team created successfully!');
       } else {
@@ -87,7 +90,7 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
     final classes = classesState.classes;
 
     return Dialog(
-      backgroundColor: AppTheme.surfaceElevated,
+      backgroundColor: AppTheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppTheme.border),
@@ -216,7 +219,7 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                           )
                         : const Text('Create Team'),
                   ),
