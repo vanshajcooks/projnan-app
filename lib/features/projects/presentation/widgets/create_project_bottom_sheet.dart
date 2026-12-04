@@ -25,8 +25,8 @@ class CreateProjectBottomSheet extends ConsumerStatefulWidget {
 class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSheet> {
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
-  final _tagsController = TextEditingController(text: 'Flutter, Mobile, Dart');
-  final _goalsController = TextEditingController(text: 'Design UI, Connect API, Deploy');
+  final _tagsController = TextEditingController();
+  final _goalsController = TextEditingController();
 
   int? _selectedClassId;
   int? _selectedTeamId;
@@ -167,10 +167,10 @@ class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSh
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(35),
+                    color: AppTheme.cobalt.withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.folderPlus, size: 22, color: AppTheme.primaryLight),
+                  child: const Icon(LucideIcons.folderPlus, size: 22, color: AppTheme.cobalt),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -267,6 +267,29 @@ class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSh
               ),
             const SizedBox(height: 14),
 
+            if (classes.isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.amber.withAlpha(20),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.amber.withAlpha(70)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(LucideIcons.info, size: 16, color: AppTheme.amber),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Join or create a class first if this capstone is linked to a course.',
+                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // Team Dropdown
             if (filteredTeams.isNotEmpty)
               DropdownButtonFormField<int>(
@@ -293,7 +316,7 @@ class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSh
               controller: _tagsController,
               decoration: const InputDecoration(
                 labelText: 'Tech Tags (comma separated)',
-                hintText: 'e.g. Go, Docker, React',
+                hintText: 'e.g. React, Node.js, SQLite',
               ),
             ),
             const SizedBox(height: 14),
@@ -303,7 +326,7 @@ class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSh
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Project Goals (comma separated)',
-                hintText: 'e.g. Design DB, Setup CI/CD, Build Frontend',
+                hintText: 'e.g. Design DB, Setup CI/CD, Ship MVP',
               ),
             ),
             const SizedBox(height: 24),
@@ -317,7 +340,7 @@ class _CreateProjectBottomSheetState extends ConsumerState<CreateProjectBottomSh
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                     )
                   : const Text('Create Project', style: TextStyle(fontSize: 16)),
             ),

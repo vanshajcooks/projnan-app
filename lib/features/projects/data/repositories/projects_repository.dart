@@ -28,6 +28,10 @@ abstract class IProjectsRepository {
   Future<MilestoneModel> createMilestone(int projectId, String title, String description, {int xpReward = 100, String? dueDate});
   Future<MilestoneModel> updateMilestone(int projectId, int milestoneId, {String? status, String? title, String? description});
   Future<ProjectModel> updateProject(int projectId, {String? name, String? description, String? status, List<String>? tags, List<String>? goals});
+  Future<void> deleteProject(int projectId);
+  Future<void> deleteMilestone(int projectId, int milestoneId);
+  Future<void> disconnectRepository(int projectId);
+  Future<void> deleteFeedback(int feedbackId);
   Future<ProjectAnalyticsModel> getProjectAnalytics(int projectId);
 }
 
@@ -283,6 +287,26 @@ class ProjectsRepository implements IProjectsRepository {
       return ProjectModel.fromJson(data['data'] as Map<String, dynamic>);
     }
     throw Exception(data?['message'] ?? 'Failed to update project');
+  }
+
+  @override
+  Future<void> deleteProject(int projectId) async {
+    await apiClient.delete('/projects/$projectId');
+  }
+
+  @override
+  Future<void> deleteMilestone(int projectId, int milestoneId) async {
+    await apiClient.delete('/projects/$projectId/milestones/$milestoneId');
+  }
+
+  @override
+  Future<void> disconnectRepository(int projectId) async {
+    await apiClient.delete('/github/$projectId');
+  }
+
+  @override
+  Future<void> deleteFeedback(int feedbackId) async {
+    await apiClient.delete('/feedback/$feedbackId');
   }
 
   @override

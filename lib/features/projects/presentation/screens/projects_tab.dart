@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:probon_app/core/theme/app_theme.dart';
+import 'package:probon_app/core/widgets/obsidian_motion.dart';
 import 'package:probon_app/features/projects/presentation/controllers/projects_controller.dart';
 import 'package:probon_app/features/projects/presentation/widgets/create_project_bottom_sheet.dart';
 import 'package:probon_app/features/projects/presentation/widgets/project_card.dart';
@@ -15,130 +16,185 @@ class ProjectsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final projectsState = ref.watch(projectsNotifierProvider);
     final projects = projectsState.filteredProjects;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isWide = screenWidth >= 740;
+    final isDesktop = screenWidth >= 920;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: const Text('Projects'),
-        actions: [
-          IconButton(
-            icon: const Icon(LucideIcons.search, size: 20),
-            tooltip: 'Explore & Search Capstones',
-            onPressed: () => context.push('/explore'),
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.folderPlus, size: 20),
-            tooltip: 'New Project',
-            onPressed: () => CreateProjectBottomSheet.show(context),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Filter Chips
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-            child: Row(
-              children: ['All', 'Active', 'Completed'].map((filter) {
-                final isSelected = projectsState.selectedFilter == filter;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: ChoiceChip(
-                    label: Text(filter),
-                    selected: isSelected,
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      ref.read(projectsNotifierProvider.notifier).setFilter(filter);
-                    },
-                    selectedColor: AppTheme.primary,
-                    backgroundColor: AppTheme.surface,
-                    labelStyle: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                      color: isSelected ? Colors.white : AppTheme.textSecondary,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(
-                        color: isSelected ? AppTheme.primary : AppTheme.border,
-                      ),
-                    ),
+      backgroundColor: Colors.transparent,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: const Text('Projects'),
+              actions: [
+                IconButton(
+                  icon: const Icon(LucideIcons.compass, size: 19),
+                  tooltip: 'Explore & Search Capstones',
+                  onPressed: () => context.push('/explore'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: ObsidianPillButton(
+                    label: 'New Project',
+                    icon: LucideIcons.plus,
+                    isPrimary: true,
+                    compact: true,
+                    onTap: () => CreateProjectBottomSheet.show(context),
                   ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
-          ),
-
-          // Project List with Skeletons
-          Expanded(
-            child: RefreshIndicator(
-              color: AppTheme.primary,
-              backgroundColor: AppTheme.surface,
-              onRefresh: () async {
-                await ref.read(projectsNotifierProvider.notifier).fetchProjects();
-              },
-              child: projectsState.isLoading
-                  ? ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-                      itemCount: 4,
-                      itemBuilder: (context, index) => const ProjectCardSkeleton(),
-                    )
-                  : projects.isEmpty
-                      ? ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          children: [
-                            const SizedBox(height: 80),
-                            Center(
-                              child: Column(
+      body: RefreshIndicator(
+        color: AppTheme.cobalt,
+        backgroundColor: AppTheme.surface,
+        onRefresh: () async {
+          await ref.read(projectsNotifierProvider.notifier).fetchProjects();
+        },
+        child: CustomScrollView(
+          physics: obsidianScrollPhysics,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1220),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      isDesktop ? 28 : 18,
+                      isDesktop ? 24 : 16,
+                      isDesktop ? 28 : 18,
+                      28,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isDesktop) ...[
+                          ObsidianEntrance(
+                            index: 0,
+                            child: EditorialSectionHeader(
+                              eyebrow: 'CAPSTONE WORKSPACES',
+                              eyebrowColor: AppTheme.cobalt,
+                              title: 'Active Projects',
+                              countBadge: '${projects.length}',
+                              subtitle: 'Collaborate on repositories, track milestones, and ship sprint tasks.',
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    LucideIcons.folderX,
-                                    size: 48,
-                                    color: AppTheme.textSecondary.withAlpha(100),
+                                  ObsidianPillButton(
+                                    label: 'Explore',
+                                    icon: LucideIcons.compass,
+                                    onTap: () => context.push('/explore'),
                                   ),
-                                  const SizedBox(height: 14),
-                                  const Text(
-                                    'No projects found',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Collaborative projects will appear here',
-                                    style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                                  const SizedBox(width: 10),
+                                  ObsidianPillButton(
+                                    label: 'New Project',
+                                    icon: LucideIcons.plus,
+                                    isPrimary: true,
+                                    onTap: () => CreateProjectBottomSheet.show(context),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        )
-                      : ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-                          itemCount: projects.length,
-                          itemBuilder: (context, index) {
-                            final project = projects[index];
-                            return ProjectCard(
-                              project: project,
-                              onTap: () {
-                                context.push('/projects/${project.id}');
-                              },
-                            );
-                          },
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+
+                        // Sleek Sliding iOS Segmented Filter
+                        ObsidianEntrance(
+                          index: 1,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 340),
+                            child: ObsidianSegmentedControl<String>(
+                              values: const ['All', 'Active', 'Completed'],
+                              selectedValue: projectsState.selectedFilter,
+                              labelBuilder: (f) => f,
+                              onChanged: (f) => ref
+                                  .read(projectsNotifierProvider.notifier)
+                                  .setFilter(f),
+                            ),
+                          ),
                         ),
+                        const SizedBox(height: 18),
+
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          child: projectsState.isLoading
+                              ? ObsidianResponsiveGrid(
+                                  key: const ValueKey('proj-loading'),
+                                  columns: isWide ? 2 : 1,
+                                  children: List.generate(
+                                    4,
+                                    (_) => const ProjectCardSkeleton(),
+                                  ),
+                                )
+                              : projects.isEmpty
+                                  ? TactilePressCard(
+                                      key: const ValueKey('proj-empty'),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 52,
+                                        horizontal: 24,
+                                      ),
+                                      child: Center(
+                                        child: Column(
+                                          children: [
+                                            Icon(
+                                              LucideIcons.folderX,
+                                              size: 44,
+                                              color: AppTheme.textSecondary.withAlpha(110),
+                                            ),
+                                            const SizedBox(height: 14),
+                                            const Text(
+                                              'No projects found',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppTheme.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            const Text(
+                                              'Create a workspace or adjust the filter above.',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: AppTheme.textSecondary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 18),
+                                            ElevatedButton.icon(
+                                              onPressed: () =>
+                                                  CreateProjectBottomSheet.show(context),
+                                              icon: const Icon(LucideIcons.plus, size: 15),
+                                              label: const Text('Create First Project'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  : ObsidianResponsiveGrid(
+                                      key: ValueKey('proj-grid-${projectsState.selectedFilter}-${projects.length}'),
+                                      columns: isWide ? 2 : 1,
+                                      spacing: 16,
+                                      runSpacing: 16,
+                                      children: projects.asMap().entries.map((entry) {
+                                        final project = entry.value;
+                                        return ObsidianEntrance(
+                                          index: entry.key + 1,
+                                          child: ProjectCard(
+                                            project: project,
+                                            onTap: () => context.push('/projects/${project.id}'),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => CreateProjectBottomSheet.show(context),
-        backgroundColor: AppTheme.primary,
-        icon: const Icon(LucideIcons.plus, size: 18, color: Colors.white),
-        label: const Text('New Project', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ],
+        ),
       ),
     );
   }

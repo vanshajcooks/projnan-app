@@ -93,10 +93,10 @@ class _ConnectRepoDialogState extends ConsumerState<ConnectRepoDialog> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(35),
+                    color: AppTheme.cobalt.withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.gitBranch, size: 22, color: AppTheme.primaryLight),
+                  child: const Icon(LucideIcons.gitBranch, size: 22, color: AppTheme.cobalt),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -200,7 +200,7 @@ class _ConnectRepoDialogState extends ConsumerState<ConnectRepoDialog> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                           )
                         : const Text('Connect'),
                   ),

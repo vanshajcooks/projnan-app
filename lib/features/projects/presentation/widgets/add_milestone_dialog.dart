@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_notifications.dart';
+import '../../../auth/presentation/controllers/auth_state.dart';
 import '../controllers/project_detail_controller.dart';
 
 class AddMilestoneDialog extends ConsumerStatefulWidget {
@@ -57,10 +58,14 @@ class _AddMilestoneDialogState extends ConsumerState<AddMilestoneDialog> {
         );
 
     if (mounted) {
+      final isTeacher = ref.read(authNotifierProvider).user?.isTeacher ?? false;
       setState(() => _isLoading = false);
       if (success) {
         Navigator.of(context).pop();
-        AppToast.showSuccess(context, 'Milestone "$title" added (+$_xpReward XP)!');
+        AppToast.showSuccess(
+          context,
+          isTeacher ? 'Milestone "$title" added (+$_xpReward XP)!' : 'Milestone "$title" added!',
+        );
       } else {
         final err = ref.read(projectDetailNotifierProvider(widget.projectId)).errorMessage;
         setState(() => _error = err ?? 'Failed to add milestone');
@@ -70,6 +75,7 @@ class _AddMilestoneDialogState extends ConsumerState<AddMilestoneDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isTeacher = ref.watch(authNotifierProvider).user?.isTeacher ?? false;
     return Dialog(
       backgroundColor: AppTheme.surfaceElevated,
       shape: RoundedRectangleBorder(
@@ -88,10 +94,10 @@ class _AddMilestoneDialogState extends ConsumerState<AddMilestoneDialog> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(35),
+                    color: AppTheme.amber.withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.flag, size: 22, color: AppTheme.primaryLight),
+                  child: const Icon(LucideIcons.flag, size: 22, color: AppTheme.amber),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -160,30 +166,32 @@ class _AddMilestoneDialogState extends ConsumerState<AddMilestoneDialog> {
             ),
             const SizedBox(height: 18),
 
-            Row(
-              children: [
-                const Icon(LucideIcons.zap, size: 16, color: Color(0xFFFBBF24)),
-                const SizedBox(width: 8),
-                const Text(
-                  'Completion Bonus:',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
-                ),
-                const Spacer(),
-                Text(
-                  '$_xpReward XP',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFFBBF24)),
-                ),
-              ],
-            ),
-            Slider(
-              value: _xpReward.toDouble(),
-              min: 50,
-              max: 500,
-              divisions: 9,
-              activeColor: AppTheme.primary,
-              inactiveColor: AppTheme.border,
-              onChanged: (val) => setState(() => _xpReward = val.round()),
-            ),
+            if (isTeacher) ...[
+              Row(
+                children: [
+                  const Icon(LucideIcons.zap, size: 16, color: AppTheme.amber),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Completion Bonus:',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$_xpReward XP',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.amber),
+                  ),
+                ],
+              ),
+              Slider(
+                value: _xpReward.toDouble(),
+                min: 50,
+                max: 500,
+                divisions: 9,
+                activeColor: AppTheme.amber,
+                inactiveColor: AppTheme.border,
+                onChanged: (val) => setState(() => _xpReward = val.round()),
+              ),
+            ],
             const SizedBox(height: 20),
 
             Row(
@@ -209,7 +217,7 @@ class _AddMilestoneDialogState extends ConsumerState<AddMilestoneDialog> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                           )
                         : const Text('Add Milestone'),
                   ),

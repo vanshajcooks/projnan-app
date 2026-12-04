@@ -117,7 +117,7 @@ class _EditProjectDialogState extends ConsumerState<EditProjectDialog> {
                   children: [
                     const Row(
                       children: [
-                        Icon(LucideIcons.settings, size: 20, color: AppTheme.primaryLight),
+                        Icon(LucideIcons.settings, size: 20, color: AppTheme.cobalt),
                         SizedBox(width: 10),
                         Text(
                           'Project Settings',
@@ -203,9 +203,9 @@ class _EditProjectDialogState extends ConsumerState<EditProjectDialog> {
                     ),
                     const SizedBox(width: 10),
                     IconButton.filled(
-                      style: IconButton.styleFrom(backgroundColor: AppTheme.primary),
+                      style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.textInverse),
                       onPressed: _addTag,
-                      icon: const Icon(LucideIcons.plus, size: 18, color: Colors.white),
+                      icon: const Icon(LucideIcons.plus, size: 18),
                     ),
                   ],
                 ),
@@ -241,7 +241,7 @@ class _EditProjectDialogState extends ConsumerState<EditProjectDialog> {
                           ? const SizedBox(
                               height: 18,
                               width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                             )
                           : const Text('Save Changes'),
                     ),

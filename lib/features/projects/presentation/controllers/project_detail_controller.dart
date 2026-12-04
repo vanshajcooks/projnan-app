@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../tasks/data/models/task_model.dart';
+import '../../../tasks/presentation/controllers/tasks_controller.dart';
 import '../../data/models/feedback_model.dart';
 import '../../data/models/github_activity_model.dart';
 import '../../data/models/project_analytics_model.dart';
@@ -9,6 +11,7 @@ class ProjectDetailState {
   final bool isLoading;
   final bool isSyncing;
   final ProjectModel? project;
+  final List<TaskModel> tasks;
   final List<GitHubActivityModel> commits;
   final List<GitHubActivityModel> pullRequests;
   final List<GitHubActivityModel> issues;
@@ -20,6 +23,7 @@ class ProjectDetailState {
     this.isLoading = true,
     this.isSyncing = false,
     this.project,
+    this.tasks = const [],
     this.commits = const [],
     this.pullRequests = const [],
     this.issues = const [],
@@ -32,6 +36,7 @@ class ProjectDetailState {
     bool? isLoading,
     bool? isSyncing,
     ProjectModel? project,
+    List<TaskModel>? tasks,
     List<GitHubActivityModel>? commits,
     List<GitHubActivityModel>? pullRequests,
     List<GitHubActivityModel>? issues,
@@ -43,6 +48,7 @@ class ProjectDetailState {
       isLoading: isLoading ?? this.isLoading,
       isSyncing: isSyncing ?? this.isSyncing,
       project: project ?? this.project,
+      tasks: tasks ?? this.tasks,
       commits: commits ?? this.commits,
       pullRequests: pullRequests ?? this.pullRequests,
       issues: issues ?? this.issues,
@@ -68,15 +74,18 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final repo = ref.read(projectsRepositoryProvider);
+      final tasksRepo = ref.read(tasksRepositoryProvider);
       final results = await Future.wait([
         repo.getProjectById(projectId),
-        repo.getCommits(projectId),
-        repo.getPullRequests(projectId),
-        repo.getIssues(projectId),
-        repo.getProjectFeedback(projectId),
+        repo.getCommits(projectId).catchError((_) => <GitHubActivityModel>[]),
+        repo.getPullRequests(projectId).catchError((_) => <GitHubActivityModel>[]),
+        repo.getIssues(projectId).catchError((_) => <GitHubActivityModel>[]),
+        repo.getProjectFeedback(projectId).catchError((_) => <FeedbackModel>[]),
         repo.getProjectAnalytics(projectId),
+        tasksRepo.getProjectTasks(projectId).catchError((_) => <TaskModel>[]),
       ]);
 
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoading: false,
         project: results[0] as ProjectModel,
@@ -85,8 +94,10 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         issues: results[3] as List<GitHubActivityModel>,
         feedbacks: results[4] as List<FeedbackModel>,
         analytics: results[5] as ProjectAnalyticsModel,
+        tasks: results[6] as List<TaskModel>,
       );
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
@@ -96,21 +107,24 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     try {
       final repo = ref.read(projectsRepositoryProvider);
       await repo.syncRepository(projectId);
-      // Reload activities & project
-      final commits = await repo.getCommits(projectId);
-      final pulls = await repo.getPullRequests(projectId);
-      final issues = await repo.getIssues(projectId);
+      final commits = await repo.getCommits(projectId).catchError((_) => <GitHubActivityModel>[]);
+      final pulls = await repo.getPullRequests(projectId).catchError((_) => <GitHubActivityModel>[]);
+      final issues = await repo.getIssues(projectId).catchError((_) => <GitHubActivityModel>[]);
       final project = await repo.getProjectById(projectId);
+      final analytics = await repo.getProjectAnalytics(projectId);
 
+      if (!ref.mounted) return false;
       state = state.copyWith(
         isSyncing: false,
         project: project,
         commits: commits,
         pullRequests: pulls,
         issues: issues,
+        analytics: analytics,
       );
       return true;
     } catch (e) {
+      if (!ref.mounted) return false;
       state = state.copyWith(isSyncing: false, errorMessage: e.toString());
       return false;
     }
@@ -128,10 +142,10 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     }
   }
 
-  Future<bool> addMilestone(String title, String description, int xpReward) async {
+  Future<bool> disconnectGithub() async {
     try {
       final repo = ref.read(projectsRepositoryProvider);
-      await repo.createMilestone(projectId, title, description, xpReward: xpReward);
+      await repo.disconnectRepository(projectId);
       await loadDetails();
       return true;
     } catch (e) {
@@ -140,12 +154,11 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     }
   }
 
-  Future<bool> submitFeedback(String comment, int rating, String type) async {
+  Future<bool> addMilestone(String title, String description, int xpReward) async {
     try {
       final repo = ref.read(projectsRepositoryProvider);
-      await repo.createFeedback(projectId, comment, rating: rating, type: type);
-      final feedbacks = await repo.getProjectFeedback(projectId);
-      state = state.copyWith(feedbacks: feedbacks);
+      await repo.createMilestone(projectId, title, description, xpReward: xpReward);
+      await loadDetails();
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
@@ -169,6 +182,44 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     }
   }
 
+  Future<bool> deleteMilestone(int milestoneId) async {
+    try {
+      final repo = ref.read(projectsRepositoryProvider);
+      await repo.deleteMilestone(projectId, milestoneId);
+      await loadDetails();
+      return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> submitFeedback(String comment, int rating, String type) async {
+    try {
+      final repo = ref.read(projectsRepositoryProvider);
+      await repo.createFeedback(projectId, comment, rating: rating, type: type);
+      final feedbacks = await repo.getProjectFeedback(projectId);
+      state = state.copyWith(feedbacks: feedbacks);
+      return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> deleteFeedback(int feedbackId) async {
+    try {
+      final repo = ref.read(projectsRepositoryProvider);
+      await repo.deleteFeedback(feedbackId);
+      final feedbacks = await repo.getProjectFeedback(projectId);
+      state = state.copyWith(feedbacks: feedbacks);
+      return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> updateProjectDetails({
     String? name,
     String? description,
@@ -185,7 +236,20 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         tags: tags,
       );
       state = state.copyWith(project: updated);
+      ref.read(projectsNotifierProvider.notifier).fetchProjects();
       await loadDetails();
+      return true;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> deleteProject() async {
+    try {
+      final repo = ref.read(projectsRepositoryProvider);
+      await repo.deleteProject(projectId);
+      ref.read(projectsNotifierProvider.notifier).fetchProjects();
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());

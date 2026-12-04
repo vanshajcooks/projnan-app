@@ -200,7 +200,7 @@ class _AddFeedbackDialogState extends ConsumerState<AddFeedbackDialog> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textInverse),
                           )
                         : const Text('Submit Review'),
                   ),
@@ -220,16 +220,16 @@ class _AddFeedbackDialogState extends ConsumerState<AddFeedbackDialog> {
       selected: isSelected,
       showCheckmark: false,
       onSelected: (_) => setState(() => _type = value),
-      selectedColor: AppTheme.primary.withAlpha(45),
+      selectedColor: AppTheme.cobalt.withAlpha(35),
       backgroundColor: AppTheme.surface,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? AppTheme.primaryLight : AppTheme.textSecondary,
+        color: isSelected ? AppTheme.cobalt : AppTheme.textSecondary,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isSelected ? AppTheme.primary : AppTheme.border),
+        side: BorderSide(color: isSelected ? AppTheme.cobalt : AppTheme.border),
       ),
     );
   }
